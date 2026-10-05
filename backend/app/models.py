@@ -1,0 +1,67 @@
+import enum
+import uuid
+from datetime import datetime, timezone
+from typing import Optional, List
+
+from sqlalchemy import String, Text, Enum, DateTime, ForeignKey, Integer
+from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.database import Base
+
+
+class AuthProvider(str, enum.Enum):
+    LOCAL = "LOCAL"
+    GOOGLE = "GOOGLE"
+
+
+class JobStatus(str, enum.Enum):
+    SAVED = "SAVED"              # Đã lưu
+    APPLIED = "APPLIED"          # Đã nộp
+    INTERVIEWING = "INTERVIEWING"# Đang phỏng vấn
+    OFFERED = "OFFERED"          # Nhận Offer
+    REJECTED = "REJECTED"        # Bị từ chối
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    email: Mapped[str] = mapped_column(String(255), unique=True, nullable=False, index=True)
+    password_hash: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    full_name: Mapped[str] = mapped_column(String(100), nullable=False)
+    avatar_url: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    provider: Mapped[AuthProvider] = mapped_column(Enum(AuthProvider), default=AuthProvider.LOCAL)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+
+    # Quan hệ 1-N với JobApplication
+    jobs: Mapped[List["JobApplication"]] = relationship("JobApplication", back_populates="user", cascade="all, delete-orphan")
+
+
+class JobApplication(Base):
+    __tablename__ = "job_applications"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    
+    # Khóa ngoại user_id chuẩn kiểu UUID khớp với User.id
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False
+    )
+    
+    company_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    position_title: Mapped[str] = mapped_column(String(255), nullable=False)
+    job_url: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    location: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    salary_range: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    status: Mapped[JobStatus] = mapped_column(Enum(JobStatus), default=JobStatus.APPLIED, nullable=False)
+    notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    applied_date: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+
+    # Quan hệ N-1 với User
+    user: Mapped["User"] = relationship("User", back_populates="jobs")
