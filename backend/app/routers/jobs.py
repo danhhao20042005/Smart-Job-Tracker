@@ -1,11 +1,16 @@
-from typing import List
+from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
+from sqlalchemy import func, or_
+from sqlalchemy.orm import selectinload
+import math
+
+from fastapi import APIRouter, Depends, HTTPException, status, Query
 
 from app.database import get_db
-from app.models import JobApplication, User
-from app.schemas import JobCreate, JobUpdate, JobOut
+from app.models import JobApplication, User, JobStatus
+from app.schemas import JobCreate, JobUpdate, JobOut, JobPaginatedResponse
 from app.core.security import get_current_user
 
 router = APIRouter(prefix="/api/v1/jobs", tags=["Job Applications"])
@@ -26,15 +31,53 @@ async def create_job(
 
 
 # 2. Lấy danh sách Jobs của user hiện tại
-@router.get("", response_model=List[JobOut])
+@router.get("", response_model=JobPaginatedResponse)
 async def get_my_jobs(
+    search: Optional[str] = Query(None, description="Tìm kiếm theo công ty hoặc vị trí"),
+    status: Optional[JobStatus] = Query(None, description="Lọc theo trạng thái ứng tuyển"),
+    page: int = Query(1, ge=1, description="Số trang (bắt đầu từ 1)"),
+    limit: int = Query(10, ge=1, le=100, description="Số lượng item trên mỗi trang"),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    result = await db.execute(
-        select(JobApplication).where(JobApplication.user_id == current_user.id)
+    # Base Query chỉ lấy job của User hiện tại
+    query = select(JobApplication).where(JobApplication.user_id == current_user.id)
+
+    # 1. Lọc theo trạng thái (nếu có)
+    if status:
+        query = query.where(JobApplication.status == status)
+
+    # 2. Tìm kiếm theo từ khóa trong company_name hoặc position_title (không phân biệt hoa/thường)
+    if search:
+        search_pattern = f"%{search}%"
+        query = query.where(
+            or_(
+                JobApplication.company_name.ilike(search_pattern),
+                JobApplication.position_title.ilike(search_pattern)
+            )
+        )
+
+    # 3. Tính tổng số bản ghi thỏa điều kiện
+    count_query = select(func.count()).select_from(query.subquery())
+    total_result = await db.execute(count_query)
+    total = total_result.scalar() or 0
+
+    # 4. Sắp xếp mới nhất lên đầu và Phân trang (Offset & Limit)
+    offset = (page - 1) * limit
+    query = query.order_by(JobApplication.created_at.desc()).offset(offset).limit(limit)
+    
+    result = await db.execute(query)
+    jobs = result.scalars().all()
+
+    total_pages = math.ceil(total / limit) if total > 0 else 1
+
+    return JobPaginatedResponse(
+        items=jobs,
+        total=total,
+        page=page,
+        limit=limit,
+        total_pages=total_pages
     )
-    return result.scalars().all()
 
 
 # 3. Xem chi tiết 1 Job

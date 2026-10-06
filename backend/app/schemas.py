@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime
-from typing import Optional
+from typing import Optional, List
 from pydantic import BaseModel, EmailStr, Field, ConfigDict
 from app.models import JobStatus
 
@@ -63,3 +63,10 @@ class JobOut(JobBase):
     updated_at: datetime
 
     model_config = ConfigDict(from_attributes=True)  # Đồng bộ sang Pydantic v2
+
+class JobPaginatedResponse(BaseModel):
+    items: List[JobOut]
+    total: int
+    page: int
+    limit: int
+    total_pages: int
