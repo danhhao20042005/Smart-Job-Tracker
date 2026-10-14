@@ -70,3 +70,12 @@ class JobPaginatedResponse(BaseModel):
     page: int
     limit: int
     total_pages: int
+
+
+# ==================== ANALYTICS SCHEMAS ====================
+
+class AnalyticsOverviewResponse(BaseModel):
+    total_applications: int
+    status_counts: dict[str, int]
+    interview_rate: float
+    recent_applications: List[JobOut]

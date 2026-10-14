@@ -5,7 +5,7 @@ from app.routers import auth, jobs
 
 from app.core.security import oauth2_scheme
 
-# Biến 'app' mà uvicorn tìm kiếm nằm ở đây
+# Biến 'app' mà uvicorn tìm kiếm 
 app = FastAPI(title="Smart Job Tracker API")
 
 # Cấu hình CORS để Frontend kết nối được

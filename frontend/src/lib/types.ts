@@ -1,0 +1,87 @@
+// ==================== ENUMS ====================
+export enum JobStatus {
+  SAVED = "SAVED",
+  APPLIED = "APPLIED",
+  INTERVIEWING = "INTERVIEWING",
+  OFFERED = "OFFERED",
+  REJECTED = "REJECTED",
+}
+
+// ==================== USER TYPES ====================
+export interface User {
+  id: string;
+  email: string;
+  full_name: string;
+  avatar_url: string | null;
+}
+
+export interface UserRegister {
+  full_name: string;
+  email: string;
+  password: string;
+}
+
+export interface UserLogin {
+  username: string; // OAuth2 form expects "username"
+  password: string;
+}
+
+export interface Token {
+  access_token: string;
+  token_type: string;
+  user: User;
+}
+
+// ==================== JOB TYPES ====================
+export interface JobOut {
+  id: number;
+  user_id: string;
+  company_name: string;
+  position_title: string;
+  job_url: string | null;
+  location: string | null;
+  salary_range: string | null;
+  status: JobStatus;
+  notes: string | null;
+  applied_date: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface JobCreate {
+  company_name: string;
+  position_title: string;
+  job_url?: string | null;
+  location?: string | null;
+  salary_range?: string | null;
+  status?: JobStatus;
+  notes?: string | null;
+  applied_date?: string | null;
+}
+
+export interface JobUpdate {
+  company_name?: string | null;
+  position_title?: string | null;
+  job_url?: string | null;
+  location?: string | null;
+  salary_range?: string | null;
+  status?: JobStatus | null;
+  notes?: string | null;
+  applied_date?: string | null;
+}
+
+export interface JobPaginatedResponse {
+  items: JobOut[];
+  total: number;
+  page: number;
+  limit: number;
+  total_pages: number;
+}
+
+// ==================== ANALYTICS TYPES ====================
+export interface AnalyticsOverviewResponse {
+  total_applications: number;
+  status_counts: Record<string, number>;
+  interview_rate: number;
+  recent_applications: JobOut[];
+}
