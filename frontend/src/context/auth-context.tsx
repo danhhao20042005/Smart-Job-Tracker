@@ -27,14 +27,23 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-  const [token, setToken] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [token, setToken] = useState<string | null>(() => {
+    if (typeof window !== "undefined") {
+      return localStorage.getItem("access_token");
+    }
+    return null;
+  });
+  const [isLoading, setIsLoading] = useState(() => {
+    if (typeof window !== "undefined") {
+      return !!localStorage.getItem("access_token");
+    }
+    return false;
+  });
 
   // Khôi phục session từ localStorage khi mount
   useEffect(() => {
     const savedToken = localStorage.getItem("access_token");
     if (savedToken) {
-      setToken(savedToken);
       apiClient
         .get<User>("/api/v1/auth/me")
         .then((res) => setUser(res.data))
@@ -43,8 +52,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           setToken(null);
         })
         .finally(() => setIsLoading(false));
-    } else {
-      setIsLoading(false);
     }
   }, []);
 
@@ -81,6 +88,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     localStorage.removeItem("access_token");
     setToken(null);
     setUser(null);
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.href = "/login";
   }, []);
 

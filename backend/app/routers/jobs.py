@@ -1,5 +1,5 @@
 from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from sqlalchemy import func, or_
@@ -12,6 +12,7 @@ from app.database import get_db
 from app.models import JobApplication, User, JobStatus
 from app.schemas import JobCreate, JobUpdate, JobOut, JobPaginatedResponse
 from app.core.security import get_current_user
+from app.services.email import send_interview_reminder_email
 
 router = APIRouter(prefix="/api/v1/jobs", tags=["Job Applications"])
 
@@ -20,6 +21,7 @@ router = APIRouter(prefix="/api/v1/jobs", tags=["Job Applications"])
 @router.post("", response_model=JobOut, status_code=status.HTTP_201_CREATED)
 async def create_job(
     job_in: JobCreate,
+    background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
@@ -27,6 +29,17 @@ async def create_job(
     db.add(new_job)
     await db.commit()
     await db.refresh(new_job)
+
+    if new_job.interview_date:
+        background_tasks.add_task(
+            send_interview_reminder_email,
+            recipient_email=current_user.email,
+            recipient_name=current_user.full_name,
+            company_name=new_job.company_name,
+            position_title=new_job.position_title,
+            interview_date=new_job.interview_date,
+        )
+
     return new_job
 
 
@@ -104,6 +117,7 @@ async def get_job_detail(
 async def update_job(
     job_id: int,
     job_in: JobUpdate,
+    background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
@@ -117,12 +131,26 @@ async def update_job(
     if not job:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Không tìm thấy hồ sơ công việc.")
 
+    prev_interview_date = job.interview_date
     update_data = job_in.model_dump(exclude_unset=True)
     for key, value in update_data.items():
         setattr(job, key, value)
 
     await db.commit()
     await db.refresh(job)
+
+    # Fire email reminder if interview_date was newly set or changed
+    new_interview_date = job.interview_date
+    if new_interview_date and new_interview_date != prev_interview_date:
+        background_tasks.add_task(
+            send_interview_reminder_email,
+            recipient_email=current_user.email,
+            recipient_name=current_user.full_name,
+            company_name=job.company_name,
+            position_title=job.position_title,
+            interview_date=new_interview_date,
+        )
+
     return job
 
 

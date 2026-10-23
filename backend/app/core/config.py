@@ -1,0 +1,40 @@
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
+# ── Database ─────────────────────────────────────────────────────
+DATABASE_URL: str = os.getenv(
+    "DATABASE_URL",
+    "postgresql+asyncpg://dev_user:dev_password@localhost:5433/smart_job_tracker",
+)
+
+# ── JWT ──────────────────────────────────────────────────────────
+SECRET_KEY: str = os.getenv("SECRET_KEY", "YOUR_SUPER_SECRET_KEY_CHANGE_THIS_IN_PRODUCTION_123456")
+ALGORITHM: str = os.getenv("ALGORITHM", "HS256")
+ACCESS_TOKEN_EXPIRE_MINUTES: int = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "1440"))
+
+# ── SMTP / Email ─────────────────────────────────────────────────
+SMTP_HOST: str = os.getenv("SMTP_HOST", "smtp.gmail.com")
+SMTP_PORT: int = int(os.getenv("SMTP_PORT", "587"))
+SMTP_USER: str = os.getenv("SMTP_USER", "")
+SMTP_PASSWORD: str = os.getenv("SMTP_PASSWORD", "")
+SMTP_FROM_NAME: str = os.getenv("SMTP_FROM_NAME", "Smart Job Tracker")
+
+# ── File Uploads ──────────────────────────────────────────────────
+UPLOAD_DIR: str = os.getenv("UPLOAD_DIR", "uploads/attachments")
+MAX_FILE_SIZE: int = 5 * 1024 * 1024  # 5 MB
+ALLOWED_EXTENSIONS: set[str] = {".pdf", ".doc", ".docx"}
+
+# ── CORS ─────────────────────────────────────────────────────────
+ALLOWED_ORIGINS: list[str] = [
+    origin.strip()
+    for origin in os.getenv(
+        "ALLOWED_ORIGINS",
+        "http://localhost:3000,http://127.0.0.1:3000,http://localhost:3001,http://127.0.0.1:3001",
+    ).split(",")
+    if origin.strip()
+]
+
+# ── Rate Limiting (slowapi / Redis) ───────────────────────────────
+REDIS_URL: str = os.getenv("REDIS_URL", "redis://localhost:6379")

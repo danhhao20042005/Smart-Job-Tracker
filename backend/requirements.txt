@@ -8,3 +8,8 @@ passlib[bcrypt]
 bcrypt
 python-multipart
 python-dotenv
+alembic
+PyJWT
+slowapi
+redis
+aiofiles

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import apiClient from "@/lib/api-client";
@@ -16,6 +16,7 @@ import {
   Loader2,
   Calendar,
   Building,
+  Clock,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -38,12 +39,11 @@ const STATUS_COLORS: Record<string, string> = {
   REJECTED: "#ef4444",
 };
 
-export default function DashboardOverviewPage() {
-  const [mounted, setMounted] = useState(false);
+const emptySubscribe = () => () => {};
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+export default function DashboardOverviewPage() {
+  const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
+  const [now] = useState(() => Date.now());
 
   const { data, isLoading, error } = useQuery<AnalyticsOverviewResponse>({
     queryKey: ["analytics-overview"],
@@ -83,6 +83,15 @@ export default function DashboardOverviewPage() {
       fill: STATUS_COLORS[statusKey] || "#8b5cf6",
     })
   );
+
+  function getInterviewCountdown(interviewDate: string | null): string | null {
+    if (!interviewDate) return null;
+    const diff = new Date(interviewDate).getTime() - now;
+    if (diff <= 0) return null;
+    const hours = Math.floor(diff / (1000 * 60 * 60));
+    if (hours < 24) return `${hours}h`;
+    return `${Math.floor(hours / 24)} ngày`;
+  }
 
   const statCards = [
     {
@@ -353,9 +362,19 @@ export default function DashboardOverviewPage() {
                     <td className="py-3.5 px-4 text-[var(--color-text-muted)] text-xs">
                       {job.salary_range || "Thoả thuận"}
                     </td>
-                    <td className="py-3.5 px-4 text-[var(--color-text-muted)] text-xs flex items-center gap-1.5">
-                      <Calendar className="w-3.5 h-3.5 text-[var(--color-text-muted)]" />
-                      {formatDate(job.created_at)}
+                    <td className="py-3.5 px-4 text-[var(--color-text-muted)] text-xs">
+                      <div className="flex flex-col gap-1">
+                        <div className="flex items-center gap-1.5">
+                          <Calendar className="w-3.5 h-3.5 text-[var(--color-text-muted)]" />
+                          {formatDate(job.created_at)}
+                        </div>
+                        {getInterviewCountdown(job.interview_date) && (
+                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30 w-fit">
+                            <Clock className="w-2.5 h-2.5" />
+                            {getInterviewCountdown(job.interview_date)}
+                          </span>
+                        )}
+                      </div>
                     </td>
                     <td className="py-3.5 px-4">
                       <span

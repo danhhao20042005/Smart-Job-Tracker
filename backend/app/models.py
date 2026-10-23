@@ -3,7 +3,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import Optional, List
 
-from sqlalchemy import String, Text, Enum, DateTime, ForeignKey, Integer
+from sqlalchemy import String, Text, Enum, DateTime, ForeignKey, Integer, BigInteger
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -59,9 +59,28 @@ class JobApplication(Base):
     status: Mapped[JobStatus] = mapped_column(Enum(JobStatus), default=JobStatus.APPLIED, nullable=False)
     notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     applied_date: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
-    
+    interview_date: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
 
     # Quan hệ N-1 với User
     user: Mapped["User"] = relationship("User", back_populates="jobs")
+
+    # Quan hệ 1-N với Attachment
+    attachments: Mapped[List["Attachment"]] = relationship("Attachment", back_populates="job", cascade="all, delete-orphan")
+
+
+class Attachment(Base):
+    __tablename__ = "attachments"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    job_id: Mapped[int] = mapped_column(Integer, ForeignKey("job_applications.id", ondelete="CASCADE"), nullable=False, index=True)
+    filename: Mapped[str] = mapped_column(String(255), nullable=False)
+    file_url: Mapped[str] = mapped_column(Text, nullable=False)
+    file_type: Mapped[str] = mapped_column(String(100), nullable=False)
+    file_size: Mapped[int] = mapped_column(BigInteger, nullable=False)  # bytes
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+
+    # Quan hệ N-1 với JobApplication
+    job: Mapped["JobApplication"] = relationship("JobApplication", back_populates="attachments")

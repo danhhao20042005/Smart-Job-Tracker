@@ -44,6 +44,7 @@ export interface JobOut {
   status: JobStatus;
   notes: string | null;
   applied_date: string | null;
+  interview_date: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -57,6 +58,7 @@ export interface JobCreate {
   status?: JobStatus;
   notes?: string | null;
   applied_date?: string | null;
+  interview_date?: string | null;
 }
 
 export interface JobUpdate {
@@ -68,6 +70,7 @@ export interface JobUpdate {
   status?: JobStatus | null;
   notes?: string | null;
   applied_date?: string | null;
+  interview_date?: string | null;
 }
 
 export interface JobPaginatedResponse {
@@ -84,4 +87,15 @@ export interface AnalyticsOverviewResponse {
   status_counts: Record<string, number>;
   interview_rate: number;
   recent_applications: JobOut[];
+}
+
+// ==================== ATTACHMENT TYPES ====================
+export interface AttachmentOut {
+  id: string;
+  job_id: number;
+  filename: string;
+  file_url: string;
+  file_type: string;
+  file_size: number; // bytes
+  created_at: string;
 }

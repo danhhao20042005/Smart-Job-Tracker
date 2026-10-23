@@ -32,6 +32,7 @@ apiClient.interceptors.response.use(
       !window.location.pathname.startsWith("/register")
     ) {
       localStorage.removeItem("access_token");
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.href = "/login";
     }
     return Promise.reject(error);

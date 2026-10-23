@@ -39,6 +39,7 @@ class JobBase(BaseModel):
     status: Optional[JobStatus] = JobStatus.APPLIED
     notes: Optional[str] = None
     applied_date: Optional[datetime] = None
+    interview_date: Optional[datetime] = None
 
 
 class JobCreate(JobBase):
@@ -54,6 +55,7 @@ class JobUpdate(BaseModel):
     status: Optional[JobStatus] = None
     notes: Optional[str] = None
     applied_date: Optional[datetime] = None
+    interview_date: Optional[datetime] = None
 
 
 class JobOut(JobBase):
@@ -79,3 +81,17 @@ class AnalyticsOverviewResponse(BaseModel):
     status_counts: dict[str, int]
     interview_rate: float
     recent_applications: List[JobOut]
+
+
+# ==================== ATTACHMENT SCHEMAS ====================
+
+class AttachmentOut(BaseModel):
+    id: uuid.UUID
+    job_id: int
+    filename: str
+    file_url: str
+    file_type: str
+    file_size: int
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)

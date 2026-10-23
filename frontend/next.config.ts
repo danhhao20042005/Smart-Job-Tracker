@@ -1,7 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Required for Docker standalone build (copies only necessary files)
+  output: "standalone",
+
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
@@ -11,6 +13,9 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
+  },
+  experimental: {
+    agentUpgrade: "security",
   },
 };
 

@@ -10,7 +10,7 @@ import {
   type JobUpdate,
   type JobPaginatedResponse,
 } from "@/lib/types";
-import { getStatusColor, getStatusLabel, formatDate } from "@/lib/utils";
+import { getStatusColor, formatDate } from "@/lib/utils";
 import { JobModal } from "@/components/job-modal";
 import { DeleteConfirmModal } from "@/components/delete-confirm-modal";
 import {
@@ -26,6 +26,7 @@ import {
   Filter,
   Loader2,
   Calendar,
+  Clock,
 } from "lucide-react";
 
 export default function JobsManagementPage() {
@@ -112,6 +113,19 @@ export default function JobsManagementPage() {
       data: { status: newStatus },
     });
   };
+
+  const [now] = useState(() => Date.now());
+
+  // Helper: compute interview countdown text
+  function getInterviewCountdown(interviewDate: string | null): string | null {
+    if (!interviewDate) return null;
+    const diff = new Date(interviewDate).getTime() - now;
+    if (diff <= 0) return null; // Already passed
+    const hours = Math.floor(diff / (1000 * 60 * 60));
+    if (hours < 24) return `${hours}h`;
+    const days = Math.floor(hours / 24);
+    return `${days} ngày`;
+  }
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -244,11 +258,19 @@ export default function JobsManagementPage() {
                       </div>
                     </td>
 
-                    {/* Ngày nộp */}
+                    {/* Ngày nộp & Interview badge */}
                     <td className="py-3.5 px-4 text-xs text-[var(--color-text-muted)]">
-                      <div className="flex items-center gap-1.5">
-                        <Calendar className="w-3.5 h-3.5 shrink-0" />
-                        <span>{formatDate(job.applied_date || job.created_at)}</span>
+                      <div className="flex flex-col gap-1.5">
+                        <div className="flex items-center gap-1.5">
+                          <Calendar className="w-3.5 h-3.5 shrink-0" />
+                          <span>{formatDate(job.applied_date || job.created_at)}</span>
+                        </div>
+                        {getInterviewCountdown(job.interview_date) && (
+                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30 w-fit">
+                            <Clock className="w-2.5 h-2.5" />
+                            {getInterviewCountdown(job.interview_date)}
+                          </span>
+                        )}
                       </div>
                     </td>
 
