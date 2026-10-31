@@ -24,6 +24,14 @@ def _build_interview_html(
 ) -> str:
     """Return a polished HTML email for interview reminders."""
     formatted_date = interview_date.strftime("%A, %d %B %Y – %H:%M %Z")
+    card_table_style = (
+        "background:#1e293b;border-radius:16px;border:1px solid #334155;"
+        "overflow:hidden;max-width:560px;width:100%;"
+    )
+    badge_label_style = (
+        "color:#64748b;font-size:11px;font-weight:600;"
+        "text-transform:uppercase;letter-spacing:0.5px;"
+    )
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -36,7 +44,7 @@ def _build_interview_html(
     <tr>
       <td align="center" style="padding:40px 20px;">
         <table role="presentation" width="560" cellpadding="0" cellspacing="0"
-               style="background:#1e293b;border-radius:16px;border:1px solid #334155;overflow:hidden;max-width:560px;width:100%;">
+               style="{card_table_style}">
 
           <!-- Header -->
           <tr>
@@ -69,19 +77,19 @@ def _build_interview_html(
                     <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
                       <tr>
                         <td style="padding:6px 0;">
-                          <span style="color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;">Company</span><br>
+                          <span style="{badge_label_style}">Company</span><br>
                           <span style="color:#e2e8f0;font-size:15px;font-weight:600;">{company_name}</span>
                         </td>
                       </tr>
                       <tr>
                         <td style="padding:6px 0;border-top:1px solid #1e293b;">
-                          <span style="color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;">Position</span><br>
+                          <span style="{badge_label_style}">Position</span><br>
                           <span style="color:#e2e8f0;font-size:14px;">{position_title}</span>
                         </td>
                       </tr>
                       <tr>
                         <td style="padding:6px 0;border-top:1px solid #1e293b;">
-                          <span style="color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;">Date & Time</span><br>
+                          <span style="{badge_label_style}">Date & Time</span><br>
                           <span style="color:#818cf8;font-size:14px;font-weight:600;">{formatted_date}</span>
                         </td>
                       </tr>
@@ -91,7 +99,8 @@ def _build_interview_html(
               </table>
 
               <p style="color:#94a3b8;font-size:13px;line-height:1.6;margin:0 0 24px;">
-                <strong style="color:#c7d2fe;">Tip:</strong> Review the company's recent news, prepare your STAR-method answers, and get a good night's sleep. You've got this!
+                <strong style="color:#c7d2fe;">Tip:</strong> Review recent company news, prepare your
+                STAR-method answers, and get good rest. You've got this!
               </p>
             </td>
           </tr>
@@ -147,6 +156,11 @@ def send_interview_reminder_email(
             server.ehlo()
             server.login(SMTP_USER, SMTP_PASSWORD)
             server.sendmail(SMTP_USER, [recipient_email], msg.as_string())
-        logger.info("Interview reminder sent to %s for %s @ %s", recipient_email, position_title, company_name)
+        logger.info(
+            "Interview reminder sent to %s for %s @ %s",
+            recipient_email,
+            position_title,
+            company_name,
+        )
     except Exception as exc:
         logger.error("Failed to send interview reminder email: %s", exc)

@@ -7,9 +7,7 @@ Endpoints:
   DELETE /api/v1/jobs/{job_id}/attachments/{att_id} – Delete file + DB record
 """
 
-import os
 import uuid
-import shutil
 from pathlib import Path
 from typing import List
 

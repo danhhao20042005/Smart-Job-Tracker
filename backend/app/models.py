@@ -18,7 +18,7 @@ class AuthProvider(str, enum.Enum):
 class JobStatus(str, enum.Enum):
     SAVED = "SAVED"              # Đã lưu
     APPLIED = "APPLIED"          # Đã nộp
-    INTERVIEWING = "INTERVIEWING"# Đang phỏng vấn
+    INTERVIEWING = "INTERVIEWING"  # Đang phỏng vấn
     OFFERED = "OFFERED"          # Nhận Offer
     REJECTED = "REJECTED"        # Bị từ chối
 
@@ -32,25 +32,33 @@ class User(Base):
     full_name: Mapped[str] = mapped_column(String(100), nullable=False)
     avatar_url: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     provider: Mapped[AuthProvider] = mapped_column(Enum(AuthProvider), default=AuthProvider.LOCAL)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+    )
 
     # Quan hệ 1-N với JobApplication
-    jobs: Mapped[List["JobApplication"]] = relationship("JobApplication", back_populates="user", cascade="all, delete-orphan")
+    jobs: Mapped[List["JobApplication"]] = relationship(
+        "JobApplication", back_populates="user", cascade="all, delete-orphan"
+    )
 
 
 class JobApplication(Base):
     __tablename__ = "job_applications"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
-    
+
     # Khóa ngoại user_id chuẩn kiểu UUID khớp với User.id
     user_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="CASCADE"),
-        nullable=False
+        nullable=False,
     )
-    
+
     company_name: Mapped[str] = mapped_column(String(255), nullable=False)
     position_title: Mapped[str] = mapped_column(String(255), nullable=False)
     job_url: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
@@ -61,26 +69,38 @@ class JobApplication(Base):
     applied_date: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     interview_date: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
 
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+    )
 
     # Quan hệ N-1 với User
     user: Mapped["User"] = relationship("User", back_populates="jobs")
 
     # Quan hệ 1-N với Attachment
-    attachments: Mapped[List["Attachment"]] = relationship("Attachment", back_populates="job", cascade="all, delete-orphan")
+    attachments: Mapped[List["Attachment"]] = relationship(
+        "Attachment", back_populates="job", cascade="all, delete-orphan"
+    )
 
 
 class Attachment(Base):
     __tablename__ = "attachments"
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    job_id: Mapped[int] = mapped_column(Integer, ForeignKey("job_applications.id", ondelete="CASCADE"), nullable=False, index=True)
+    job_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("job_applications.id", ondelete="CASCADE"), nullable=False, index=True
+    )
     filename: Mapped[str] = mapped_column(String(255), nullable=False)
     file_url: Mapped[str] = mapped_column(Text, nullable=False)
     file_type: Mapped[str] = mapped_column(String(100), nullable=False)
     file_size: Mapped[int] = mapped_column(BigInteger, nullable=False)  # bytes
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
+    )
 
     # Quan hệ N-1 với JobApplication
     job: Mapped["JobApplication"] = relationship("JobApplication", back_populates="attachments")

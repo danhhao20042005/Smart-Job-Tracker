@@ -1,12 +1,10 @@
-from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks
+import math
+from typing import Optional
+
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from sqlalchemy import func, or_
-from sqlalchemy.orm import selectinload
-import math
-
-from fastapi import APIRouter, Depends, HTTPException, status, Query
 
 from app.database import get_db
 from app.models import JobApplication, User, JobStatus
@@ -78,7 +76,7 @@ async def get_my_jobs(
     # 4. Sắp xếp mới nhất lên đầu và Phân trang (Offset & Limit)
     offset = (page - 1) * limit
     query = query.order_by(JobApplication.created_at.desc()).offset(offset).limit(limit)
-    
+
     result = await db.execute(query)
     jobs = result.scalars().all()
 
@@ -169,8 +167,11 @@ async def delete_job(
     )
     job = result.scalars().first()
     if not job:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Không tìm thấy hồ sơ công việc.")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Không tìm thấy hồ sơ công việc.",
+        )
 
     await db.delete(job)
     await db.commit()
-    return None
+    return None

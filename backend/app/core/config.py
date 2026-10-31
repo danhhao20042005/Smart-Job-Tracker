@@ -38,3 +38,9 @@ ALLOWED_ORIGINS: list[str] = [
 
 # ── Rate Limiting (slowapi / Redis) ───────────────────────────────
 REDIS_URL: str = os.getenv("REDIS_URL", "redis://localhost:6379")
+
+# ── AI / Google Gemini ───────────────────────────────────────────
+GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
+
+# ── Observability / Sentry ───────────────────────────────────────
+SENTRY_DSN: str = os.getenv("SENTRY_DSN", "")

@@ -1,11 +1,11 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
-from sqlalchemy import func, case
+from sqlalchemy import func
 
 from app.database import get_db
 from app.models import JobApplication, User, JobStatus
-from app.schemas import AnalyticsOverviewResponse, JobOut
+from app.schemas import AnalyticsOverviewResponse
 from app.core.security import get_current_user
 
 router = APIRouter(prefix="/api/v1/analytics", tags=["Analytics"])
@@ -44,8 +44,10 @@ async def get_analytics_overview(
 
     # --- 3. Tỷ lệ phỏng vấn (interview_rate) ---
     # = (INTERVIEWING + OFFERED) / total_applications
-    interview_count = status_counts.get(JobStatus.INTERVIEWING.value, 0) + \
-                      status_counts.get(JobStatus.OFFERED.value, 0)
+    interview_count = (
+        status_counts.get(JobStatus.INTERVIEWING.value, 0)
+        + status_counts.get(JobStatus.OFFERED.value, 0)
+    )
     interview_rate = round(interview_count / total_applications, 4) if total_applications > 0 else 0.0
 
     # --- 4. Top 5 đơn gần nhất ---

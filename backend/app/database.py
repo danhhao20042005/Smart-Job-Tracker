@@ -18,9 +18,11 @@ AsyncSessionLocal = async_sessionmaker(
     expire_on_commit=False
 )
 
+
 # Lớp Base để các Model kế thừa
 class Base(DeclarativeBase):
     pass
+
 
 # Dependency lấy DB session cho các API
 async def get_db():

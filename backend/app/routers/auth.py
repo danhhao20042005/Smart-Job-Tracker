@@ -10,8 +10,7 @@ from app.core.security import (
     hash_password,
     verify_password,
     create_access_token,
-    oauth2_scheme,  # Import oauth2_scheme để kích hoạt nút Authorize
-    get_current_user
+    get_current_user,
 )
 
 # Chỉ khai báo 1 instance router duy nhất
@@ -52,7 +51,7 @@ async def login(
     # Trong OAuth2PasswordRequestForm, trường email tương ứng với form_data.username
     result = await db.execute(select(User).where(User.email == form_data.username))
     user = result.scalars().first()
-    
+
     if not user or not user.password_hash or not verify_password(form_data.password, user.password_hash):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

@@ -18,6 +18,7 @@ import {
   Clock,
 } from "lucide-react";
 import { AttachmentPanel } from "@/components/attachment-panel";
+import { AIInsightsPanel } from "@/components/ai-insights-panel";
 
 const jobSchema = z.object({
   company_name: z.string().min(1, "Vui lòng nhập tên công ty"),
@@ -50,7 +51,7 @@ export function JobModal({
 }: JobModalProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
-  const [activeTab, setActiveTab] = useState<"details" | "attachments">("details");
+  const [activeTab, setActiveTab] = useState<"details" | "attachments" | "ai">("details");
 
   const {
     register,
@@ -173,17 +174,23 @@ export function JobModal({
         {/* Tabs – only show Attachments tab when editing an existing job */}
         {initialData && (
           <div className="flex border-b border-[var(--color-border)] mb-4">
-            {(["details", "attachments"] as const).map((tab) => (
+            {([
+              { key: "details", label: "Thông tin" },
+              { key: "attachments", label: "File đính kèm" },
+              { key: "ai", label: "✨ AI Insights" },
+            ] as const).map(({ key, label }) => (
               <button
-                key={tab}
-                onClick={() => setActiveTab(tab)}
+                key={key}
+                onClick={() => setActiveTab(key)}
                 className={`px-4 py-2.5 text-xs font-medium transition-colors border-b-2 -mb-px ${
-                  activeTab === tab
-                    ? "border-indigo-500 text-indigo-400"
+                  activeTab === key
+                    ? key === "ai"
+                      ? "border-violet-500 text-violet-400"
+                      : "border-indigo-500 text-indigo-400"
                     : "border-transparent text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)]"
                 }`}
               >
-                {tab === "details" ? "Thông tin" : "File đính kèm"}
+                {label}
               </button>
             ))}
           </div>
@@ -392,6 +399,18 @@ export function JobModal({
         {initialData && activeTab === "attachments" && (
           <div className="pt-2">
             <AttachmentPanel jobId={initialData.id} />
+            <div className="flex justify-end pt-4 border-t border-[var(--color-border)] mt-4">
+              <button onClick={handleClose} className="btn btn-ghost text-xs">
+                Đóng
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* ── Tab: AI Insights ──────────────────────────────────────── */}
+        {initialData && activeTab === "ai" && (
+          <div className="overflow-y-auto max-h-[65vh] pr-1">
+            <AIInsightsPanel job={initialData} />
             <div className="flex justify-end pt-4 border-t border-[var(--color-border)] mt-4">
               <button onClick={handleClose} className="btn btn-ghost text-xs">
                 Đóng

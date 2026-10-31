@@ -43,7 +43,7 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -
         expire = datetime.now(timezone.utc) + expires_delta
     else:
         expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
-    
+
     to_encode.update({"exp": expire})
     return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
 
@@ -62,7 +62,7 @@ async def get_current_user(
         user_id: str = payload.get("sub")
         if user_id is None:
             raise credentials_exception
-        
+
         # Parse chuỗi UUID từ JWT sang object uuid.UUID
         user_uuid = uuid.UUID(user_id)
     except (jwt.PyJWTError, ValueError):
@@ -73,4 +73,4 @@ async def get_current_user(
     user = result.scalars().first()
     if user is None:
         raise credentials_exception
-    return user
+    return user

@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: "Smart Job Tracker Dashboards"
+    orgId: 1
+    folder: "Smart Job Tracker"
+    type: file
+    disableDeletion: false
+    editable: true
+    options:
+      path: /etc/grafana/provisioning/dashboards

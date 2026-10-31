@@ -99,3 +99,26 @@ export interface AttachmentOut {
   file_size: number; // bytes
   created_at: string;
 }
+
+// ==================== AI TYPES ====================
+
+export interface AIMatchScoreRequest {
+  job_description: string;
+}
+
+export interface AIMatchScoreResponse {
+  match_score: number;         // 0-100
+  missing_keywords: string[];
+  strengths: string[];
+  improvements: string[];
+}
+
+export interface AICoverLetterRequest {
+  company_name?: string | null;
+  position_title?: string | null;
+}
+
+export interface AICoverLetterResponse {
+  cover_letter: string;
+}
+
