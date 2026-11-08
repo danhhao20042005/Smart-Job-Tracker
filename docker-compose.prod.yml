@@ -35,6 +35,7 @@ services:
 
   # ── FastAPI Backend ───────────────────────────────────────────────────────────
   backend:
+    image: ${BACKEND_IMAGE:-ghcr.io/danhhao20042005/smart-job-tracker-backend:latest}
     build:
       context: ./backend
       dockerfile: Dockerfile
@@ -70,6 +71,7 @@ services:
 
   # ── Next.js Frontend ──────────────────────────────────────────────────────────
   frontend:
+    image: ${FRONTEND_IMAGE:-ghcr.io/danhhao20042005/smart-job-tracker-frontend:latest}
     build:
       context: ./frontend
       dockerfile: Dockerfile

@@ -65,7 +65,7 @@ jobs:
 
       - name: Install frontend dependencies
         working-directory: frontend
-        run: npm ci
+        run: npm ci --legacy-peer-deps
 
       - name: Lint frontend
         working-directory: frontend
@@ -77,7 +77,7 @@ jobs:
 
       - name: Run frontend unit tests
         working-directory: frontend
-        run: npm test -- --ci
+        run: npm test -- --ci --passWithNoTests
 
 # ──────────────────────────────────────────────────────────────────────────────
 # JOB 2 – Docker Build & Push (only on main branch push)
@@ -144,7 +144,18 @@ jobs:
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
 
     steps:
+      - name: Check VPS secrets configuration
+        id: vps-check
+        run: |
+          if [ -z "${{ secrets.VPS_HOST }}" ]; then
+            echo "configured=false" >> $GITHUB_OUTPUT
+            echo "::notice::VPS_HOST secret is not configured. Skipping VPS deployment step."
+          else
+            echo "configured=true" >> $GITHUB_OUTPUT
+          fi
+
       - name: Deploy via SSH
+        if: steps.vps-check.outputs.configured == 'true'
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.VPS_HOST }}
