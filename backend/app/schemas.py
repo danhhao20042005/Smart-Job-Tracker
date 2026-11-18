@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import Optional, List
 from pydantic import BaseModel, EmailStr, Field, ConfigDict
-from app.models import JobStatus
+from app.models import JobStatus, UserTier
 
 # ==================== USER SCHEMAS ====================
 
@@ -23,6 +23,8 @@ class UserOut(BaseModel):
     email: EmailStr
     full_name: str
     avatar_url: Optional[str] = None
+    tier: UserTier = UserTier.FREE
+    ai_usage_count: int = 0
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -123,3 +125,84 @@ class AICoverLetterRequest(BaseModel):
 
 class AICoverLetterResponse(BaseModel):
     cover_letter: str = Field(..., description="Cover letter do AI tạo ra")
+
+# ==================== PAYMENT & QUOTA SCHEMAS ====================
+
+
+class MoMoCreatePaymentResponse(BaseModel):
+    order_id: str
+    pay_url: str
+    qr_code_url: Optional[str] = None
+    deeplink: Optional[str] = None
+    message: str
+
+
+class QuotaStatusResponse(BaseModel):
+    tier: UserTier
+    ai_usage_count: int
+    ai_limit: int
+    remaining: int
+    is_unlimited: bool
+
+
+class MoMoIPNPayload(BaseModel):
+    partnerCode: Optional[str] = None
+    orderId: str
+    requestId: Optional[str] = None
+    amount: int
+    orderInfo: Optional[str] = None
+    orderType: Optional[str] = None
+    transId: Optional[int] = None
+    resultCode: int
+    message: Optional[str] = None
+    payType: Optional[str] = None
+    responseTime: Optional[int] = None
+    extraData: Optional[str] = None
+    signature: Optional[str] = None
+
+    model_config = ConfigDict(extra="allow")
+
+
+# ==================== MOCK INTERVIEW SCHEMAS ====================
+
+
+class MockInterviewQuestion(BaseModel):
+    id: int
+    question: str
+    category: str = "Technical"  # Technical, Behavioral, Situational, Fit
+    hint: Optional[str] = None
+
+
+class MockInterviewStartResponse(BaseModel):
+    job_id: int
+    company_name: str
+    position_title: str
+    questions: List[MockInterviewQuestion]
+
+
+class MockInterviewAnswerItem(BaseModel):
+    question_id: int
+    question: str
+    answer: str = Field(..., min_length=2)
+
+
+class MockInterviewEvaluateRequest(BaseModel):
+    answers: List[MockInterviewAnswerItem]
+
+
+class MockInterviewQuestionFeedback(BaseModel):
+    question_id: int
+    question: str
+    user_answer: str
+    score: int = Field(..., ge=0, le=100)
+    feedback: str
+    sample_answer: str
+
+
+class MockInterviewEvaluationResponse(BaseModel):
+    overall_score: int = Field(..., ge=0, le=100)
+    summary: str
+    strengths: List[str] = Field(default_factory=list)
+    improvements: List[str] = Field(default_factory=list)
+    detailed_feedback: List[MockInterviewQuestionFeedback] = Field(default_factory=list)
+    action_plan: List[str] = Field(default_factory=list)

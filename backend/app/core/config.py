@@ -44,3 +44,21 @@ GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
 
 # ── Observability / Sentry ───────────────────────────────────────
 SENTRY_DSN: str = os.getenv("SENTRY_DSN", "")
+
+# ── MoMo Payment Gateway (API v2) ────────────────────────────────
+MOMO_PARTNER_CODE: str = os.getenv("MOMO_PARTNER_CODE", "MOMO")
+MOMO_ACCESS_KEY: str = os.getenv("MOMO_ACCESS_KEY", "F8BBA842ECF85")
+MOMO_SECRET_KEY: str = os.getenv("MOMO_SECRET_KEY", "K951B6PE1waDMi640xX0hu2knmc30jaa")
+MOMO_ENDPOINT: str = os.getenv(
+    "MOMO_ENDPOINT", "https://test-payment.momo.vn/v2/gateway/api/create"
+)
+MOMO_RETURN_URL: str = os.getenv(
+    "MOMO_RETURN_URL", "http://localhost:3000/payment/result"
+)
+MOMO_NOTIFY_URL: str = os.getenv(
+    "MOMO_NOTIFY_URL", "http://localhost:8000/api/v1/payment/momo/ipn"
+)
+PRO_PRICE_VND: int = int(os.getenv("PRO_PRICE_VND", "99000"))
+
+# ── AI Quota Management ──────────────────────────────────────────
+FREE_TIER_AI_LIMIT: int = int(os.getenv("FREE_TIER_AI_LIMIT", "5"))

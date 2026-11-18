@@ -8,6 +8,7 @@ from tests.conftest import create_user_and_login
 
 # ── Fixture ────────────────────────────────────────────────────────────────────
 
+
 @pytest.fixture()
 async def auth_headers(client: AsyncClient):
     return await create_user_and_login(client, email="jobs_user@test.com")

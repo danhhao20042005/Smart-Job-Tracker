@@ -15,6 +15,11 @@ class AuthProvider(str, enum.Enum):
     GOOGLE = "GOOGLE"
 
 
+class UserTier(str, enum.Enum):
+    FREE = "FREE"
+    PRO = "PRO"
+
+
 class JobStatus(str, enum.Enum):
     SAVED = "SAVED"              # Đã lưu
     APPLIED = "APPLIED"          # Đã nộp
@@ -32,6 +37,8 @@ class User(Base):
     full_name: Mapped[str] = mapped_column(String(100), nullable=False)
     avatar_url: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     provider: Mapped[AuthProvider] = mapped_column(Enum(AuthProvider), default=AuthProvider.LOCAL)
+    tier: Mapped[UserTier] = mapped_column(Enum(UserTier), default=UserTier.FREE, nullable=False)
+    ai_usage_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
     )
@@ -44,6 +51,11 @@ class User(Base):
     # Quan hệ 1-N với JobApplication
     jobs: Mapped[List["JobApplication"]] = relationship(
         "JobApplication", back_populates="user", cascade="all, delete-orphan"
+    )
+
+    # Quan hệ 1-N với Subscription
+    subscriptions: Mapped[List["Subscription"]] = relationship(
+        "Subscription", back_populates="user", cascade="all, delete-orphan"
     )
 
 
@@ -104,3 +116,31 @@ class Attachment(Base):
 
     # Quan hệ N-1 với JobApplication
     job: Mapped["JobApplication"] = relationship("JobApplication", back_populates="attachments")
+
+
+class Subscription(Base):
+    __tablename__ = "subscriptions"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    momo_order_id: Mapped[str] = mapped_column(String(100), unique=True, index=True, nullable=False)
+    momo_trans_id: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    amount: Mapped[int] = mapped_column(Integer, default=99000, nullable=False)
+    status: Mapped[str] = mapped_column(String(50), default="PENDING", nullable=False)  # PENDING, SUCCESS, FAILED
+    plan: Mapped[str] = mapped_column(String(50), default="PRO_MONTHLY", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+    )
+
+    # Quan hệ N-1 với User
+    user: Mapped["User"] = relationship("User", back_populates="subscriptions")

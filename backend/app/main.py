@@ -1,3 +1,4 @@
+import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -12,7 +13,7 @@ from slowapi.errors import RateLimitExceeded
 from app.core.config import ALLOWED_ORIGINS, UPLOAD_DIR, SENTRY_DSN
 from app.core.limiter import limiter
 from app.database import engine, Base
-from app.routers import auth, jobs, analytics, attachments
+from app.routers import auth, jobs, analytics, attachments, payment, mock_interview
 from app.routers import ai as ai_router
 
 # ── Sentry Initialisation ─────────────────────────────────────────────────────
@@ -30,9 +31,15 @@ if SENTRY_DSN:
 async def lifespan(app: FastAPI):
     # Ensure upload directory exists
     Path(UPLOAD_DIR).mkdir(parents=True, exist_ok=True)
+    if os.getenv("TESTING", "").lower() in ("1", "true"):
+        yield
+        return
     # Auto-create tables (Alembic handles migrations in prod; this is a safety net)
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
+    try:
+        async with engine.begin() as conn:
+            await conn.run_sync(Base.metadata.create_all)
+    except Exception:
+        pass
     yield
 
 
@@ -71,6 +78,8 @@ app.include_router(jobs.router)
 app.include_router(analytics.router)
 app.include_router(attachments.router)
 app.include_router(ai_router.router)
+app.include_router(payment.router)
+app.include_router(mock_interview.router)
 
 # ── Prometheus Metrics (/metrics) ─────────────────────────────────────────────
 Instrumentator(

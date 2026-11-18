@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 
 from app.core.config import UPLOAD_DIR
-from app.core.security import get_current_user
+from app.core.quota import require_ai_quota
 from app.database import get_db
 from app.models import Attachment, JobApplication, User
 from app.schemas import (
@@ -113,7 +113,7 @@ async def get_match_score(
     job_id: int,
     body: AIMatchScoreRequest,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_ai_quota),
 ):
     """
     Extract CV text from the latest attachment of the job application,
@@ -142,7 +142,7 @@ async def get_cover_letter(
     job_id: int,
     body: AICoverLetterRequest,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_ai_quota),
 ):
     """
     Extract CV text from the latest attachment, then call Gemini

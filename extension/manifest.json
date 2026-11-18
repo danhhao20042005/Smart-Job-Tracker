@@ -1,0 +1,42 @@
+{
+  "manifest_version": 3,
+  "name": "Smart Job Tracker - 1-Click Job Saver",
+  "version": "1.0.0",
+  "description": "Lưu thông tin tuyển dụng từ TopCV, VietnamWorks, LinkedIn vào Smart Job Tracker chỉ với 1 cú click.",
+  "permissions": [
+    "activeTab",
+    "storage",
+    "scripting"
+  ],
+  "host_permissions": [
+    "http://localhost:8000/*",
+    "http://127.0.0.1:8000/*",
+    "https://*/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.topcv.vn/*",
+        "*://*.vietnamworks.com/*",
+        "*://*.linkedin.com/*",
+        "*://*/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}
+

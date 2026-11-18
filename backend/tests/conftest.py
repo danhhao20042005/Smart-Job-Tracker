@@ -5,15 +5,17 @@ Uses an in-memory SQLite database with StaticPool so no PostgreSQL is required i
 Rate limiting is disabled for the test session.
 """
 
-import pytest
+import os
 import pytest_asyncio
 from httpx import AsyncClient, ASGITransport
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app.main import app
-from app.database import Base, get_db
-from app.core.limiter import limiter
+os.environ.setdefault("TESTING", "1")
+
+from app.main import app  # noqa: E402
+from app.database import Base, get_db  # noqa: E402
+from app.core.limiter import limiter  # noqa: E402
 
 # ── Disable rate limiter during tests ─────────────────────────────────────────
 limiter.enabled = False

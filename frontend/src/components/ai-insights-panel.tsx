@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useMutation } from "@tanstack/react-query";
 import {
   Sparkles,
@@ -14,6 +15,9 @@ import {
   Zap,
   AlertTriangle,
   TrendingUp,
+  Crown,
+  Mic,
+  ArrowRight,
 } from "lucide-react";
 import type {
   AIMatchScoreResponse,
@@ -245,9 +249,20 @@ export function AIInsightsPanel({ job }: AIInsightsPanelProps) {
           />
 
           {matchMutation.isError && (
-            <div className="p-3 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs">
-              {(matchMutation.error as { response?: { data?: { detail?: string } } })
-                ?.response?.data?.detail || "Đã xảy ra lỗi khi phân tích. Vui lòng thử lại."}
+            <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-300 text-xs">
+              <p className="font-semibold mb-1">
+                {(matchMutation.error as { response?: { data?: { detail?: string } } })
+                  ?.response?.data?.detail || "Đã xảy ra lỗi khi phân tích. Vui lòng thử lại."}
+              </p>
+              {(matchMutation.error as { response?: { status?: number } })?.response?.status === 402 && (
+                <Link
+                  href="/pricing"
+                  className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-pink-600 hover:bg-pink-500 text-white font-semibold text-xs transition-colors"
+                >
+                  <Crown className="w-3.5 h-3.5" />
+                  Nâng cấp gói PRO qua Ví MoMo (99.000đ/tháng) →
+                </Link>
+              )}
             </div>
           )}
 
@@ -324,9 +339,20 @@ export function AIInsightsPanel({ job }: AIInsightsPanelProps) {
           </div>
 
           {coverLetterMutation.isError && (
-            <div className="p-3 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs">
-              {(coverLetterMutation.error as { response?: { data?: { detail?: string } } })
-                ?.response?.data?.detail || "Đã xảy ra lỗi khi tạo cover letter. Vui lòng thử lại."}
+            <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-300 text-xs">
+              <p className="font-semibold mb-1">
+                {(coverLetterMutation.error as { response?: { data?: { detail?: string } } })
+                  ?.response?.data?.detail || "Đã xảy ra lỗi khi tạo cover letter. Vui lòng thử lại."}
+              </p>
+              {(coverLetterMutation.error as { response?: { status?: number } })?.response?.status === 402 && (
+                <Link
+                  href="/pricing"
+                  className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-pink-600 hover:bg-pink-500 text-white font-semibold text-xs transition-colors"
+                >
+                  <Crown className="w-3.5 h-3.5" />
+                  Nâng cấp gói PRO qua Ví MoMo (99.000đ/tháng) →
+                </Link>
+              )}
             </div>
           )}
 
@@ -383,6 +409,34 @@ export function AIInsightsPanel({ job }: AIInsightsPanelProps) {
               />
             </div>
           )}
+        </div>
+      </section>
+
+      {/* ── Section 3: AI Mock Interview CTA ───────────────────────────────── */}
+      <section className="rounded-xl border border-pink-500/30 bg-gradient-to-r from-pink-500/10 via-purple-500/10 to-indigo-500/10 p-5 overflow-hidden">
+        <div className="flex items-start justify-between gap-4">
+          <div className="space-y-1.5">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-pink-500/20 text-pink-300 text-[10px] font-bold uppercase tracking-wider">
+              <Mic className="w-3 h-3" />
+              Tính năng mới
+            </div>
+            <h4 className="text-sm font-bold text-white flex items-center gap-2">
+              AI Mock Interview: Phỏng vấn thử giọng nói
+            </h4>
+            <p className="text-xs text-slate-300">
+              Mô phỏng buổi phỏng vấn thực tế với 5 câu hỏi sát theo JD vị trí{" "}
+              <strong className="text-white">{job.position_title}</strong> tại{" "}
+              <strong className="text-white">{job.company_name}</strong>. Hỗ trợ nhận diện giọng nói và chấm điểm chi tiết.
+            </p>
+          </div>
+
+          <Link
+            href={`/dashboard/jobs/${job.id}/mock-interview`}
+            className="shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-pink-600 to-rose-600 hover:from-pink-500 hover:to-rose-500 text-white text-xs font-bold shadow-md shadow-pink-600/30 transition-all"
+          >
+            <span>Vào phòng phỏng vấn</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
         </div>
       </section>
     </div>

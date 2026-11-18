@@ -7,12 +7,19 @@ export enum JobStatus {
   REJECTED = "REJECTED",
 }
 
+export enum UserTier {
+  FREE = "FREE",
+  PRO = "PRO",
+}
+
 // ==================== USER TYPES ====================
 export interface User {
   id: string;
   email: string;
   full_name: string;
   avatar_url: string | null;
+  tier: UserTier;
+  ai_usage_count: number;
 }
 
 export interface UserRegister {
@@ -120,5 +127,63 @@ export interface AICoverLetterRequest {
 
 export interface AICoverLetterResponse {
   cover_letter: string;
+}
+
+// ==================== PAYMENT & QUOTA TYPES ====================
+
+export interface MoMoCreatePaymentResponse {
+  order_id: string;
+  pay_url: string;
+  qr_code_url?: string | null;
+  deeplink?: string | null;
+  message: string;
+}
+
+export interface QuotaStatusResponse {
+  tier: UserTier;
+  ai_usage_count: number;
+  ai_limit: number;
+  remaining: number;
+  is_unlimited: boolean;
+}
+
+// ==================== MOCK INTERVIEW TYPES ====================
+
+export interface MockInterviewQuestion {
+  id: number;
+  question: string;
+  category: string;
+  hint?: string | null;
+}
+
+export interface MockInterviewStartResponse {
+  job_id: number;
+  company_name: string;
+  position_title: string;
+  questions: MockInterviewQuestion[];
+}
+
+export interface MockInterviewAnswerItem {
+  question_id: number;
+  question: string;
+  answer: string;
+}
+
+export interface MockInterviewQuestionFeedback {
+  question_id: number;
+  question: string;
+  user_answer: string;
+  score: number;
+  feedback: string;
+  sample_answer: string;
+}
+
+export interface MockInterviewEvaluationResponse {
+  overall_score: number;
+  summary: string;
+  strengths: string[];
+  improvements: string[];
+  detailed_feedback: MockInterviewQuestionFeedback[];
+  action_plan: string[];
 }
 

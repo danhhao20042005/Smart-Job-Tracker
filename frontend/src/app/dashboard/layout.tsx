@@ -11,7 +11,10 @@ import {
   LogOut,
   User,
   Loader2,
+  Crown,
+  Sparkles,
 } from "lucide-react";
+import { UserTier } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 export default function DashboardLayout({
@@ -56,6 +59,12 @@ export default function DashboardLayout({
       href: "/dashboard/jobs",
       icon: ListTodo,
       active: pathname.startsWith("/dashboard/jobs"),
+    },
+    {
+      label: "Nâng cấp PRO (MoMo)",
+      href: "/pricing",
+      icon: Crown,
+      active: pathname === "/pricing",
     },
   ];
 
@@ -141,6 +150,22 @@ export default function DashboardLayout({
           </div>
 
           <div className="flex items-center gap-3">
+            {user.tier === UserTier.PRO ? (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-pink-500/15 text-pink-400 border border-pink-500/30">
+                <Crown className="w-3.5 h-3.5 fill-pink-400" />
+                Gói PRO (Không giới hạn)
+              </span>
+            ) : (
+              <Link
+                href="/pricing"
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700 hover:border-pink-500/50 hover:text-pink-300 transition-all"
+              >
+                <Sparkles className="w-3 h-3 text-pink-400" />
+                Free: {user.ai_usage_count || 0}/5 AI
+                <span className="text-pink-400 font-semibold ml-1">Nâng cấp PRO →</span>
+              </Link>
+            )}
+
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
               Sẵn sàng kết nối
