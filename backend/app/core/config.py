@@ -62,3 +62,8 @@ PRO_PRICE_VND: int = int(os.getenv("PRO_PRICE_VND", "99000"))
 
 # ── AI Quota Management ──────────────────────────────────────────
 FREE_TIER_AI_LIMIT: int = int(os.getenv("FREE_TIER_AI_LIMIT", "5"))
+
+TELEGRAM_BOT_TOKEN: str = os.getenv("TELEGRAM_BOT_TOKEN", "")
+TELEGRAM_BOT_USERNAME: str = os.getenv("TELEGRAM_BOT_USERNAME", "")
+TELEGRAM_WEBHOOK_SECRET: str = os.getenv("TELEGRAM_WEBHOOK_SECRET", "")
+TELEGRAM_REMINDER_POLL_SECONDS: int = int(os.getenv("TELEGRAM_REMINDER_POLL_SECONDS", "300"))

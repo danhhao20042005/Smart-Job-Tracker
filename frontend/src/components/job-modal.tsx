@@ -156,7 +156,7 @@ export function JobModal({
             </h3>
             {hasUpcomingInterview && (
               <div className="flex items-center gap-1.5 mt-1">
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-700 border border-amber-500/30">
                   <Clock className="w-3 h-3" />
                   Phỏng vấn sắp tới
                 </span>
@@ -177,7 +177,7 @@ export function JobModal({
             {([
               { key: "details", label: "Thông tin" },
               { key: "attachments", label: "File đính kèm" },
-              { key: "ai", label: "✨ AI Insights" },
+              { key: "ai", label: "Phân tích hồ sơ" },
             ] as const).map(({ key, label }) => (
               <button
                 key={key}
@@ -185,8 +185,8 @@ export function JobModal({
                 className={`px-4 py-2.5 text-xs font-medium transition-colors border-b-2 -mb-px ${
                   activeTab === key
                     ? key === "ai"
-                      ? "border-violet-500 text-violet-400"
-                      : "border-indigo-500 text-indigo-400"
+                      ? "border-violet-500 text-violet-700"
+                      : "border-indigo-500 text-indigo-700"
                     : "border-transparent text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)]"
                 }`}
               >
@@ -201,7 +201,7 @@ export function JobModal({
           <>
             {!initialData && <div className="mb-4" />}
             {submitError && (
-              <div className="p-3 mb-4 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs">
+              <div className="p-3 mb-4 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-700 text-xs">
                 {submitError}
               </div>
             )}
@@ -222,7 +222,7 @@ export function JobModal({
                     />
                   </div>
                   {errors.company_name && (
-                    <p className="text-rose-400 text-[11px] mt-1">
+                    <p className="text-rose-700 text-[11px] mt-1">
                       {errors.company_name.message}
                     </p>
                   )}
@@ -242,7 +242,7 @@ export function JobModal({
                     />
                   </div>
                   {errors.position_title && (
-                    <p className="text-rose-400 text-[11px] mt-1">
+                    <p className="text-rose-700 text-[11px] mt-1">
                       {errors.position_title.message}
                     </p>
                   )}
@@ -316,12 +316,12 @@ export function JobModal({
               <div>
                 <label className="block text-xs font-medium text-[var(--color-text-secondary)] mb-1">
                   Ngày & giờ phỏng vấn
-                  <span className="ml-1 text-[10px] text-amber-400 font-normal">
+                  <span className="ml-1 text-[10px] text-amber-700 font-normal">
                     ← Sẽ gửi email nhắc nhở
                   </span>
                 </label>
                 <div className="relative">
-                  <Clock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-amber-400/70" />
+                  <Clock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-amber-700/70" />
                   <input
                     type="datetime-local"
                     {...register("interview_date")}
@@ -344,7 +344,7 @@ export function JobModal({
                   />
                 </div>
                 {errors.job_url && (
-                  <p className="text-rose-400 text-[11px] mt-1">
+                  <p className="text-rose-700 text-[11px] mt-1">
                     {errors.job_url.message}
                   </p>
                 )}

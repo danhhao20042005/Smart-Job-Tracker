@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import Optional, List
 from pydantic import BaseModel, EmailStr, Field, ConfigDict
-from app.models import JobStatus, UserTier
+from app.models import JobStatus, UserTier, UserRole
 
 # ==================== USER SCHEMAS ====================
 
@@ -11,6 +11,7 @@ class UserRegister(BaseModel):
     full_name: str
     email: EmailStr
     password: str = Field(..., min_length=6, max_length=72)
+    role: UserRole = UserRole.CANDIDATE
 
 
 class UserLogin(BaseModel):
@@ -25,6 +26,10 @@ class UserOut(BaseModel):
     avatar_url: Optional[str] = None
     tier: UserTier = UserTier.FREE
     ai_usage_count: int = 0
+    role: UserRole = UserRole.CANDIDATE
+    is_open_to_work: bool = False
+    telegram_chat_id: Optional[str] = None
+    telegram_notifications_enabled: bool = True
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -206,3 +211,78 @@ class MockInterviewEvaluationResponse(BaseModel):
     improvements: List[str] = Field(default_factory=list)
     detailed_feedback: List[MockInterviewQuestionFeedback] = Field(default_factory=list)
     action_plan: List[str] = Field(default_factory=list)
+
+
+class ResumeExperience(BaseModel):
+    role: str = ""
+    company: str = ""
+    dates: str = ""
+    bullets: List[str] = Field(default_factory=list)
+
+
+class ResumeProject(BaseModel):
+    name: str = ""
+    description: str = ""
+    technologies: List[str] = Field(default_factory=list)
+
+
+class TailoredResumeContent(BaseModel):
+    personal_info: dict = Field(default_factory=dict)
+    summary: str
+    experience: List[ResumeExperience] = Field(default_factory=list)
+    projects: List[ResumeProject] = Field(default_factory=list)
+    skills: List[str] = Field(default_factory=list)
+    match_score: Optional[int] = Field(default=None, ge=0, le=100)
+
+
+class GeneratedResumeOut(BaseModel):
+    id: uuid.UUID
+    user_id: uuid.UUID
+    job_id: int
+    tailored_content_json: TailoredResumeContent
+    template_name: str
+    created_at: datetime
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ResumeUpdate(BaseModel):
+    tailored_content_json: TailoredResumeContent
+    template_name: str = "modern-ats"
+
+
+class CandidateSettingsUpdate(BaseModel):
+    is_open_to_work: Optional[bool] = None
+    telegram_notifications_enabled: Optional[bool] = None
+
+
+class TelegramLinkCodeOut(BaseModel):
+    code: str
+    expires_in_seconds: int = 300
+    bot_username: Optional[str] = None
+
+
+class CandidateOut(BaseModel):
+    candidate_id: uuid.UUID
+    display_name: str
+    headline: Optional[str] = None
+    skills: List[str] = Field(default_factory=list)
+    match_score: Optional[int] = None
+    experience: List[ResumeExperience] = Field(default_factory=list)
+    projects: List[ResumeProject] = Field(default_factory=list)
+
+
+class CandidateListOut(BaseModel):
+    items: List[CandidateOut]
+    total: int
+
+
+class RecruiterInviteRequest(BaseModel):
+    position_title: str = Field(..., min_length=2, max_length=255)
+    company_name: str = Field(..., min_length=2, max_length=255)
+    message: Optional[str] = None
+
+
+class RecruiterInviteOut(BaseModel):
+    job_id: int
+    candidate_id: uuid.UUID
+    status: JobStatus

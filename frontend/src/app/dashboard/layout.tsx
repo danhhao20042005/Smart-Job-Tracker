@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { Suspense, useEffect } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/context/auth-context";
@@ -12,169 +12,158 @@ import {
   User,
   Loader2,
   Crown,
-  Sparkles,
+  Bell,
+  Search,
 } from "lucide-react";
-import { UserTier } from "@/lib/types";
+import { UserRole, UserTier } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-export default function DashboardLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const { user, isLoading, logout } = useAuth();
 
   useEffect(() => {
-    if (!isLoading && !user) {
-      router.replace("/login");
-    }
+    if (!isLoading && !user) router.replace("/login");
   }, [user, isLoading, router]);
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[var(--color-bg)]">
+      <div className="flex min-h-screen items-center justify-center bg-[var(--color-bg)]">
         <div className="flex flex-col items-center gap-3 text-[var(--color-text-secondary)]">
-          <Loader2 className="w-8 h-8 animate-spin text-indigo-500" />
+          <Loader2 className="h-7 w-7 animate-spin text-[var(--color-accent)]" />
           <p className="text-sm">Đang tải ứng dụng...</p>
         </div>
       </div>
     );
   }
 
-  if (!user) {
-    return null;
-  }
+  if (!user) return null;
 
   const navItems = [
+    { label: "Tổng quan", href: "/dashboard", icon: LayoutDashboard, active: pathname === "/dashboard" },
+    { label: "Đơn ứng tuyển", href: "/dashboard/jobs", icon: ListTodo, active: pathname.startsWith("/dashboard/jobs") },
     {
-      label: "Tổng quan",
-      href: "/dashboard",
-      icon: LayoutDashboard,
-      active: pathname === "/dashboard",
+      label: user.role === UserRole.RECRUITER ? "Talent Pool" : "Thông báo & hồ sơ",
+      href: user.role === UserRole.RECRUITER ? "/recruiter/talent-pool" : "/dashboard/settings/notifications",
+      icon: user.role === UserRole.RECRUITER ? Search : Bell,
+      active: pathname.startsWith(user.role === UserRole.RECRUITER ? "/recruiter" : "/dashboard/settings"),
     },
-    {
-      label: "Đơn ứng tuyển",
-      href: "/dashboard/jobs",
-      icon: ListTodo,
-      active: pathname.startsWith("/dashboard/jobs"),
-    },
-    {
-      label: "Nâng cấp PRO (MoMo)",
-      href: "/pricing",
-      icon: Crown,
-      active: pathname === "/pricing",
-    },
+    ...(user.role === UserRole.CANDIDATE
+      ? [{ label: "Gói dịch vụ", href: "/pricing", icon: Crown, active: pathname === "/pricing" }]
+      : []),
   ];
+  const pageTitle = navItems.find((item) => item.active)?.label || "Tổng quan";
+
+  const brand = (
+    <Link href="/dashboard" className="flex items-center gap-3" aria-label="JobTracker, về tổng quan">
+      <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-[var(--color-accent)]">
+        <Briefcase className="h-[18px] w-[18px]" aria-hidden="true" />
+      </span>
+      <span>
+        <span className="block text-sm font-bold leading-tight tracking-tight">JobTracker</span>
+        <span className="block text-xs text-[var(--color-text-muted)]">Quản lý hành trình nghề nghiệp</span>
+      </span>
+    </Link>
+  );
+
+  const userSummary = (
+    <div className="flex min-w-0 items-center gap-3">
+      <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-100 text-slate-600">
+        {user.avatar_url ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={user.avatar_url} alt={user.full_name} className="h-full w-full object-cover" />
+        ) : (
+          <User className="h-4 w-4" aria-hidden="true" />
+        )}
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-semibold">{user.full_name}</p>
+        <p className="truncate text-xs text-[var(--color-text-muted)]">{user.email}</p>
+      </div>
+    </div>
+  );
+
+  const linkClass = (active: boolean) => cn(
+    "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
+    active
+      ? "bg-blue-50 text-blue-800"
+      : "text-[var(--color-text-secondary)] hover:bg-slate-50 hover:text-[var(--color-text-primary)]",
+  );
 
   return (
-    <div className="min-h-screen flex bg-[var(--color-bg)] text-[var(--color-text-primary)]">
-      {/* Sidebar */}
-      <aside className="w-64 border-r border-[var(--color-border)] bg-[var(--color-surface)] flex flex-col justify-between shrink-0">
+    <div className="flex min-h-screen bg-[var(--color-bg)] text-[var(--color-text-primary)]">
+      <aside className="hidden w-60 shrink-0 flex-col justify-between border-r border-[var(--color-border)] bg-white lg:flex">
         <div>
-          {/* Logo Brand */}
-          <div className="p-6 flex items-center gap-3 border-b border-[var(--color-border)]">
-            <div className="w-10 h-10 rounded-xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center">
-              <Briefcase className="w-5 h-5 text-indigo-400" />
-            </div>
-            <div>
-              <h2 className="font-bold text-base tracking-tight leading-tight">JobTracker</h2>
-              <span className="text-xs text-[var(--color-text-muted)]">Smart Career Hub</span>
-            </div>
-          </div>
-
-          {/* Nav links */}
-          <nav className="p-4 space-y-1.5">
+          <div className="border-b border-[var(--color-border)] px-5 py-5">{brand}</div>
+          <nav aria-label="Điều hướng chính" className="space-y-1 p-3">
             {navItems.map((item) => {
               const Icon = item.icon;
               return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={cn(
-                    "flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-all duration-200",
-                    item.active
-                      ? "bg-indigo-600/15 text-indigo-400 border border-indigo-500/30"
-                      : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-surface-hover)]"
-                  )}
-                >
-                  <Icon className="w-4 h-4" />
-                  {item.label}
+                <Link key={item.href} href={item.href} className={linkClass(item.active)} aria-current={item.active ? "page" : undefined}>
+                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{item.label}</span>
                 </Link>
               );
             })}
           </nav>
         </div>
-
-        {/* User Info & Logout bottom */}
-        <div className="p-4 border-t border-[var(--color-border)]">
-          <div className="flex items-center gap-3 mb-3 px-2 py-1">
-            <div className="w-9 h-9 rounded-full bg-indigo-500/20 border border-indigo-500/40 flex items-center justify-center text-indigo-300 font-semibold text-sm">
-              {user.avatar_url ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={user.avatar_url}
-                  alt={user.full_name}
-                  className="w-full h-full rounded-full object-cover"
-                />
-              ) : (
-                <User className="w-4 h-4" />
-              )}
-            </div>
-            <div className="overflow-hidden flex-1">
-              <p className="text-sm font-semibold truncate leading-tight">{user.full_name}</p>
-              <p className="text-xs text-[var(--color-text-muted)] truncate">{user.email}</p>
-            </div>
-          </div>
-
-          <button
-            onClick={logout}
-            className="w-full btn btn-ghost justify-start text-xs py-2 text-rose-400/90 hover:text-rose-400 hover:bg-rose-500/10 border-transparent hover:border-rose-500/20"
-          >
-            <LogOut className="w-3.5 h-3.5 mr-1" />
+        <div className="space-y-4 border-t border-[var(--color-border)] p-4">
+          {userSummary}
+          <button onClick={logout} className="btn btn-ghost w-full justify-start text-sm">
+            <LogOut className="h-4 w-4" aria-hidden="true" />
             Đăng xuất
           </button>
         </div>
       </aside>
 
-      {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-16 border-b border-[var(--color-border)] px-8 flex items-center justify-between bg-[var(--color-surface)]/40 backdrop-blur-md sticky top-0 z-20">
-          <div className="flex items-center gap-2 text-sm text-[var(--color-text-secondary)]">
-            <span>Bảng điều khiển</span>
-            <span>/</span>
-            <span className="text-[var(--color-text-primary)] font-medium">
-              {pathname === "/dashboard/jobs" ? "Đơn ứng tuyển" : "Tổng quan"}
-            </span>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-20 border-b border-[var(--color-border)] bg-white">
+          <div className="flex h-16 items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="lg:hidden">{brand}</div>
+              <div className="hidden items-center gap-2 text-sm text-[var(--color-text-muted)] lg:flex">
+                <span>Bảng điều khiển</span><span aria-hidden="true">/</span>
+                <span className="font-semibold text-[var(--color-text-primary)]">{pageTitle}</span>
+              </div>
+            </div>
+            <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+              {user.tier === UserTier.PRO ? (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-800">
+                  <Crown className="h-3.5 w-3.5" aria-hidden="true" /> Gói Pro
+                </span>
+              ) : user.role === UserRole.CANDIDATE ? (
+                <Link href="/pricing" className="hidden items-center gap-2 rounded-lg border border-[var(--color-border)] px-3 py-2 text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-slate-50 sm:inline-flex">
+                  <span>{Math.max(0, 5 - (user.ai_usage_count || 0))}/5 lượt phân tích còn lại</span>
+                  <span className="font-semibold text-[var(--color-accent)]">Xem gói Pro</span>
+                </Link>
+              ) : null}
+              <button onClick={logout} className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-[var(--color-text-secondary)] hover:bg-slate-100 lg:hidden" aria-label="Đăng xuất">
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
           </div>
-
-          <div className="flex items-center gap-3">
-            {user.tier === UserTier.PRO ? (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-pink-500/15 text-pink-400 border border-pink-500/30">
-                <Crown className="w-3.5 h-3.5 fill-pink-400" />
-                Gói PRO (Không giới hạn)
-              </span>
-            ) : (
-              <Link
-                href="/pricing"
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700 hover:border-pink-500/50 hover:text-pink-300 transition-all"
-              >
-                <Sparkles className="w-3 h-3 text-pink-400" />
-                Free: {user.ai_usage_count || 0}/5 AI
-                <span className="text-pink-400 font-semibold ml-1">Nâng cấp PRO →</span>
-              </Link>
-            )}
-
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              Sẵn sàng kết nối
-            </span>
-          </div>
+          <nav aria-label="Điều hướng chính" className="flex gap-1 overflow-x-auto border-t border-slate-100 px-3 py-2 lg:hidden">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              return (
+                <Link key={item.href} href={item.href} className={cn(linkClass(item.active), "shrink-0 whitespace-nowrap px-3 py-2 text-xs")} aria-current={item.active ? "page" : undefined}>
+                  <Icon className="h-4 w-4" aria-hidden="true" />{item.label}
+                </Link>
+              );
+            })}
+          </nav>
         </header>
-
-        <main className="flex-1 p-8 overflow-y-auto">{children}</main>
+        <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
       </div>
     </div>
+  );
+}
+
+export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[var(--color-bg)]" />}>
+      <DashboardLayoutContent>{children}</DashboardLayoutContent>
+    </Suspense>
   );
 }

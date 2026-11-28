@@ -44,8 +44,8 @@ function formatFileSize(bytes: number): string {
 }
 
 function FileIcon({ fileType }: { fileType: string }) {
-  if (fileType === "pdf") return <FileText className="w-4 h-4 text-rose-400" />;
-  return <File className="w-4 h-4 text-blue-400" />;
+  if (fileType === "pdf") return <FileText className="w-4 h-4 text-rose-700" />;
+  return <File className="w-4 h-4 text-blue-700" />;
 }
 
 export function AttachmentPanel({ jobId }: AttachmentPanelProps) {
@@ -174,7 +174,7 @@ export function AttachmentPanel({ jobId }: AttachmentPanelProps) {
         />
         {uploadMutation.isPending ? (
           <div className="flex flex-col items-center gap-2 py-1">
-            <Loader2 className="w-6 h-6 text-indigo-400 animate-spin" />
+            <Loader2 className="w-6 h-6 text-indigo-700 animate-spin" />
             <p className="text-xs text-[var(--color-text-muted)]">
               Đang tải lên...
             </p>
@@ -183,7 +183,7 @@ export function AttachmentPanel({ jobId }: AttachmentPanelProps) {
           <div className="flex flex-col items-center gap-1.5 py-1">
             <Upload className="w-6 h-6 text-[var(--color-text-muted)]" />
             <p className="text-xs text-[var(--color-text-secondary)]">
-              <span className="text-indigo-400 font-medium">Chọn file</span>{" "}
+              <span className="text-indigo-700 font-medium">Chọn file</span>{" "}
               hoặc kéo thả vào đây
             </p>
             <p className="text-[10px] text-[var(--color-text-muted)]">
@@ -196,8 +196,8 @@ export function AttachmentPanel({ jobId }: AttachmentPanelProps) {
       {/* ── Error ────────────────────────────────────────────────────── */}
       {uploadError && (
         <div className="flex items-center gap-2 p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/20">
-          <AlertCircle className="w-3.5 h-3.5 text-rose-400 shrink-0" />
-          <p className="text-[11px] text-rose-400">{uploadError}</p>
+          <AlertCircle className="w-3.5 h-3.5 text-rose-700 shrink-0" />
+          <p className="text-[11px] text-rose-700">{uploadError}</p>
         </div>
       )}
 
@@ -227,22 +227,24 @@ export function AttachmentPanel({ jobId }: AttachmentPanelProps) {
               </div>
 
               {/* Actions */}
-              <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+              <div className="flex items-center gap-1 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
                 <a
                   href={getFileUrl(att.file_url)}
                   target="_blank"
                   rel="noopener noreferrer"
                   download={att.filename}
-                  className="p-1.5 rounded-md text-[var(--color-text-muted)] hover:text-indigo-400 hover:bg-indigo-500/10 transition-colors"
+                  className="p-1.5 rounded-md text-[var(--color-text-muted)] hover:text-indigo-700 hover:bg-indigo-500/10 transition-colors"
                   title="Tải xuống"
+                  aria-label={`Tải xuống ${att.filename}`}
                 >
                   <Download className="w-3.5 h-3.5" />
                 </a>
                 <button
                   onClick={() => deleteMutation.mutate(att.id)}
                   disabled={deleteMutation.isPending}
-                  className="p-1.5 rounded-md text-[var(--color-text-muted)] hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
+                  className="p-1.5 rounded-md text-[var(--color-text-muted)] hover:text-rose-700 hover:bg-rose-500/10 transition-colors"
                   title="Xóa file"
+                  aria-label={`Xóa ${att.filename}`}
                 >
                   {deleteMutation.isPending ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />

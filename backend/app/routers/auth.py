@@ -32,7 +32,8 @@ async def register(request: Request, user_in: UserRegister, db: AsyncSession = D
         email=user_in.email,
         password_hash=hash_password(user_in.password),
         full_name=user_in.full_name,
-        provider=AuthProvider.LOCAL
+        provider=AuthProvider.LOCAL,
+        role=user_in.role,
     )
     db.add(new_user)
     await db.commit()

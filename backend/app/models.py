@@ -3,7 +3,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import Optional, List
 
-from sqlalchemy import String, Text, Enum, DateTime, ForeignKey, Integer, BigInteger
+from sqlalchemy import String, Text, Enum, DateTime, ForeignKey, Integer, BigInteger, JSON
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -20,12 +20,18 @@ class UserTier(str, enum.Enum):
     PRO = "PRO"
 
 
+class UserRole(str, enum.Enum):
+    CANDIDATE = "CANDIDATE"
+    RECRUITER = "RECRUITER"
+
+
 class JobStatus(str, enum.Enum):
     SAVED = "SAVED"              # Đã lưu
     APPLIED = "APPLIED"          # Đã nộp
     INTERVIEWING = "INTERVIEWING"  # Đang phỏng vấn
     OFFERED = "OFFERED"          # Nhận Offer
     REJECTED = "REJECTED"        # Bị từ chối
+    INVITED = "INVITED"          # Được nhà tuyển dụng mời
 
 
 class User(Base):
@@ -39,6 +45,10 @@ class User(Base):
     provider: Mapped[AuthProvider] = mapped_column(Enum(AuthProvider), default=AuthProvider.LOCAL)
     tier: Mapped[UserTier] = mapped_column(Enum(UserTier), default=UserTier.FREE, nullable=False)
     ai_usage_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    role: Mapped[UserRole] = mapped_column(Enum(UserRole), default=UserRole.CANDIDATE, nullable=False)
+    is_open_to_work: Mapped[bool] = mapped_column(default=False, nullable=False)
+    telegram_chat_id: Mapped[Optional[str]] = mapped_column(String(100), nullable=True, unique=True, index=True)
+    telegram_notifications_enabled: Mapped[bool] = mapped_column(default=True, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
     )
@@ -56,6 +66,10 @@ class User(Base):
     # Quan hệ 1-N với Subscription
     subscriptions: Mapped[List["Subscription"]] = relationship(
         "Subscription", back_populates="user", cascade="all, delete-orphan"
+    )
+
+    generated_resumes: Mapped[List["GeneratedResume"]] = relationship(
+        "GeneratedResume", back_populates="user", cascade="all, delete-orphan"
     )
 
 
@@ -144,3 +158,22 @@ class Subscription(Base):
 
     # Quan hệ N-1 với User
     user: Mapped["User"] = relationship("User", back_populates="subscriptions")
+
+
+class GeneratedResume(Base):
+    __tablename__ = "generated_resumes"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    job_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("job_applications.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    tailored_content_json: Mapped[dict] = mapped_column(JSON, nullable=False)
+    template_name: Mapped[str] = mapped_column(String(100), default="modern-ats", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
+    )
+
+    user: Mapped["User"] = relationship("User", back_populates="generated_resumes")

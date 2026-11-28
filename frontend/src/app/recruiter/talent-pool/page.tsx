@@ -1,0 +1,83 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
+import { Loader2, Search, Send, ShieldCheck } from "lucide-react";
+import apiClient from "@/lib/api-client";
+import { useAuth } from "@/context/auth-context";
+import { UserRole, type CandidateProfile } from "@/lib/types";
+
+interface CandidateResponse { items: CandidateProfile[]; total: number }
+
+export default function TalentPoolPage() {
+  const router = useRouter();
+  const { user, isLoading } = useAuth();
+  const [search, setSearch] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [error, setError] = useState("");
+  const [company, setCompany] = useState("");
+  const [position, setPosition] = useState("");
+  const [message, setMessage] = useState("");
+  const [inviting, setInviting] = useState<string | null>(null);
+  const [notice, setNotice] = useState("");
+
+  useEffect(() => {
+    if (!isLoading && !user) router.replace("/login");
+    if (!isLoading && user?.role !== UserRole.RECRUITER) router.replace("/dashboard");
+  }, [isLoading, user, router]);
+
+  const { data: candidateData, isLoading: loading, error: queryError, refetch } = useQuery<CandidateResponse>({
+    queryKey: ["talent-pool", searchQuery],
+    queryFn: async () => (await apiClient.get<CandidateResponse>("/api/v1/recruiter/candidates", {
+      params: searchQuery ? { search: searchQuery } : {},
+    })).data,
+    enabled: !isLoading && user?.role === UserRole.RECRUITER,
+  });
+  const candidates = candidateData?.items || [];
+
+  const invite = async (candidate: CandidateProfile) => {
+    if (!position.trim() || !(company.trim() || user?.full_name)) {
+      setError("Nhập công ty và vị trí trước khi gửi lời mời.");
+      return;
+    }
+    setInviting(candidate.candidate_id); setError(""); setNotice("");
+    try {
+      await apiClient.post(`/api/v1/recruiter/candidates/${candidate.candidate_id}/invite`, {
+        company_name: company.trim() || user?.full_name || "",
+        position_title: position,
+        message: message || null,
+      });
+      setNotice(`Đã gửi lời mời đến ${candidate.display_name}. Lời mời đã được thêm vào bảng công việc của ứng viên.`);
+    } catch (err: unknown) {
+      const apiError = err as { response?: { data?: { detail?: string } } };
+      setError(apiError.response?.data?.detail || "Không gửi được lời mời.");
+    } finally { setInviting(null); }
+  };
+
+  if (isLoading || !user || user.role !== UserRole.RECRUITER) return <div className="flex h-72 items-center justify-center"><Loader2 className="animate-spin" /></div>;
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-6">
+      <header><div className="flex items-center gap-2 text-indigo-700"><ShieldCheck className="h-5 w-5" /><span className="text-xs font-bold uppercase tracking-widest">Recruiter portal</span></div><h1 className="mt-2 text-3xl font-bold">Talent Pool</h1><p className="mt-1 text-sm text-[var(--color-text-secondary)]">Tìm ứng viên đã bật Open to Work. Email và số điện thoại được giữ kín.</p></header>
+      {(error || queryError) && <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-700">{error || "Không tải được danh sách ứng viên."}</div>}
+      {notice && <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-700">{notice}</div>}
+      <section className="card grid gap-3 md:grid-cols-2">
+        <label className="text-xs text-[var(--color-text-secondary)]">Công ty<input className="input mt-1 w-full" value={company} placeholder={user.full_name} onChange={(e) => setCompany(e.target.value)} /></label>
+        <label className="text-xs text-[var(--color-text-secondary)]">Vị trí đang tuyển<input className="input mt-1 w-full" value={position} onChange={(e) => setPosition(e.target.value)} placeholder="VD: Senior Backend Engineer" /></label>
+        <label className="text-xs text-[var(--color-text-secondary)] md:col-span-2">Lời nhắn kèm theo (không bắt buộc)<textarea className="input mt-1 w-full" rows={2} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Chia sẻ ngắn về cơ hội và bước tiếp theo" /></label>
+      </section>
+      <form className="card flex flex-col gap-3 sm:flex-row" onSubmit={(event) => { event.preventDefault(); const nextQuery = search.trim(); if (nextQuery === searchQuery) void refetch(); else setSearchQuery(nextQuery); }}>
+        <div className="relative flex-1"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-text-muted)]" /><input className="input w-full pl-10" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Tìm theo kỹ năng, chức danh..." /></div>
+        <button className="btn btn-primary" disabled={loading}>{loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}Tìm ứng viên</button>
+      </form>
+      <div className="flex items-center justify-between text-sm text-[var(--color-text-secondary)]"><span>{candidateData?.total ?? candidates.length} hồ sơ phù hợp</span></div>
+      {loading ? <div className="flex h-48 items-center justify-center"><Loader2 className="animate-spin" /></div> : candidates.length ? <div className="grid gap-4 lg:grid-cols-2">{candidates.map((candidate) => <article key={candidate.candidate_id} className="card space-y-4">
+        <div className="flex items-start justify-between gap-3"><div><h2 className="font-semibold">{candidate.display_name}</h2><p className="mt-1 text-sm text-[var(--color-text-secondary)]">{candidate.headline || "Ứng viên sẵn sàng trao đổi cơ hội mới."}</p></div>{candidate.match_score != null && <span className="shrink-0 rounded-full bg-indigo-500/15 px-3 py-1 text-xs font-bold text-indigo-700">Độ phù hợp {candidate.match_score}%</span>}</div>
+        <div className="flex flex-wrap gap-2">{candidate.skills.map((skill) => <span key={skill} className="rounded-full border border-[var(--color-border)] bg-[var(--color-surface-hover)] px-2.5 py-1 text-xs">{skill}</span>)}</div>
+        {candidate.experience.length > 0 && <div><h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">Kinh nghiệm</h3><ul className="space-y-1 text-sm text-[var(--color-text-secondary)]">{candidate.experience.slice(0, 3).map((item, index) => <li key={index}><strong className="text-[var(--color-text-primary)]">{item.role}</strong>{item.company ? ` · ${item.company}` : ""}{item.dates ? ` · ${item.dates}` : ""}</li>)}</ul></div>}
+        <button className="btn btn-primary w-full" disabled={inviting === candidate.candidate_id} onClick={() => void invite(candidate)}>{inviting === candidate.candidate_id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}Gửi lời mời phỏng vấn</button>
+      </article>)}</div> : <div className="card py-12 text-center text-sm text-[var(--color-text-secondary)]">Chưa có ứng viên phù hợp. Ứng viên cần bật Open to Work và thêm CV trước khi xuất hiện trong tìm kiếm.</div>}
+    </div>
+  );
+}

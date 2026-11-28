@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
   ChevronLeft,
-  Sparkles,
+
   Mic,
   MicOff,
   Send,
@@ -211,19 +211,19 @@ export default function MockInterviewPage() {
           Quay lại danh sách đơn ứng tuyển
         </Link>
 
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-pink-500/10 border border-pink-500/20 text-pink-400 text-xs font-semibold">
-          <Sparkles className="w-3.5 h-3.5" />
-          AI Mock Interview Studio
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-pink-500/10 border border-pink-500/20 text-pink-700 text-xs font-semibold">
+          <Mic className="w-3.5 h-3.5" />
+          Phỏng vấn thử
         </div>
       </div>
 
       {error && (
-        <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+        <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-700 text-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <span>{error}</span>
           {isQuotaExceeded && (
             <Link
               href="/pricing"
-              className="shrink-0 px-4 py-1.5 rounded-xl bg-pink-600 hover:bg-pink-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-md shadow-pink-600/30 transition-all"
+              className="shrink-0 px-4 py-1.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs flex items-center gap-1.5  transition-all"
             >
               <Crown className="w-3.5 h-3.5" />
               Nâng cấp PRO qua MoMo (99k/tháng)
@@ -234,11 +234,10 @@ export default function MockInterviewPage() {
 
       {/* ── STAGE 1: INTRO / PREPARATION ───────────────────────────────────── */}
       {stage === "INTRO" && (
-        <div className="rounded-3xl border border-[var(--color-border)] bg-[var(--color-surface)] p-8 sm:p-12 text-center relative overflow-hidden backdrop-blur-md">
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-96 h-96 bg-pink-500/10 blur-[100px] rounded-full pointer-events-none" />
+        <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-8 sm:p-12 text-center relative overflow-hidden ">
 
           <div className="max-w-2xl mx-auto relative z-10 space-y-6">
-            <div className="w-20 h-20 mx-auto rounded-2xl bg-gradient-to-br from-pink-500/20 to-purple-500/20 border border-pink-500/30 flex items-center justify-center text-pink-400">
+            <div className="w-20 h-20 mx-auto rounded-2xl bg-blue-50 border border-pink-500/30 flex items-center justify-center text-pink-700">
               <Mic className="w-10 h-10" />
             </div>
 
@@ -255,7 +254,7 @@ export default function MockInterviewPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-left pt-2">
               <div className="p-4 rounded-xl bg-[var(--color-bg)]/60 border border-[var(--color-border)]">
-                <span className="text-pink-400 font-bold text-lg block mb-1">01</span>
+                <span className="text-pink-700 font-bold text-lg block mb-1">01</span>
                 <h4 className="text-xs font-semibold text-[var(--color-text-primary)] mb-1">
                   Đúng chuẩn JD
                 </h4>
@@ -265,7 +264,7 @@ export default function MockInterviewPage() {
               </div>
 
               <div className="p-4 rounded-xl bg-[var(--color-bg)]/60 border border-[var(--color-border)]">
-                <span className="text-purple-400 font-bold text-lg block mb-1">02</span>
+                <span className="text-purple-700 font-bold text-lg block mb-1">02</span>
                 <h4 className="text-xs font-semibold text-[var(--color-text-primary)] mb-1">
                   Nhận diện giọng nói
                 </h4>
@@ -275,7 +274,7 @@ export default function MockInterviewPage() {
               </div>
 
               <div className="p-4 rounded-xl bg-[var(--color-bg)]/60 border border-[var(--color-border)]">
-                <span className="text-indigo-400 font-bold text-lg block mb-1">03</span>
+                <span className="text-indigo-700 font-bold text-lg block mb-1">03</span>
                 <h4 className="text-xs font-semibold text-[var(--color-text-primary)] mb-1">
                   Chấm điểm STAR
                 </h4>
@@ -289,7 +288,7 @@ export default function MockInterviewPage() {
               <button
                 onClick={handleStartInterview}
                 disabled={loading}
-                className="px-8 py-4 rounded-2xl font-bold text-white bg-gradient-to-r from-pink-600 via-rose-600 to-indigo-600 hover:opacity-95 shadow-xl shadow-pink-600/30 transition-all flex items-center justify-center gap-2 mx-auto text-base cursor-pointer disabled:opacity-50"
+                className="px-8 py-4 rounded-xl font-bold text-white bg-blue-700 hover:bg-blue-800 transition-colors flex items-center justify-center gap-2 mx-auto text-base cursor-pointer disabled:opacity-50"
               >
                 {loading ? (
                   <>
@@ -298,7 +297,7 @@ export default function MockInterviewPage() {
                   </>
                 ) : (
                   <>
-                    <Sparkles className="w-5 h-5" />
+                    <Mic className="w-5 h-5" />
                     <span>Bắt đầu phiên phỏng vấn ngay</span>
                     <ArrowRight className="w-5 h-5 ml-1" />
                   </>
@@ -325,14 +324,14 @@ export default function MockInterviewPage() {
               </div>
 
               <div className="flex items-center gap-2">
-                <span className="px-3 py-1 rounded-full text-xs font-bold bg-pink-500/15 text-pink-400 border border-pink-500/30">
+                <span className="px-3 py-1 rounded-full text-xs font-bold bg-pink-500/15 text-pink-700 border border-pink-500/30">
                   Câu hỏi {currentIndex + 1} / {questions.length}
                 </span>
               </div>
             </div>
 
             {/* Stepper Progress Bar */}
-            <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden flex">
+            <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden flex">
               {questions.map((q, idx) => (
                 <div
                   key={q.id}
@@ -342,7 +341,7 @@ export default function MockInterviewPage() {
                       ? "bg-pink-500"
                       : answers[q.id]?.trim()
                       ? "bg-emerald-500/70"
-                      : "bg-slate-800 hover:bg-slate-700"
+                      : "bg-slate-100 hover:bg-slate-200"
                   }`}
                   title={`Câu ${idx + 1}`}
                 />
@@ -351,17 +350,17 @@ export default function MockInterviewPage() {
           </div>
 
           {/* Question Card */}
-          <div className="rounded-3xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 sm:p-8 space-y-6">
+          <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 sm:p-8 space-y-6">
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <span className="px-3 py-1 rounded-full text-xs font-semibold bg-purple-500/15 text-purple-300 border border-purple-500/30">
+                <span className="px-3 py-1 rounded-full text-xs font-semibold bg-purple-500/15 text-purple-700 border border-purple-500/30">
                   {currentQ.category || "Phỏng vấn chuyên môn"}
                 </span>
 
                 {currentQ.hint && (
                   <button
                     onClick={() => setShowHint(!showHint)}
-                    className="inline-flex items-center gap-1.5 text-xs text-amber-400 hover:text-amber-300 transition-colors"
+                    className="inline-flex items-center gap-1.5 text-xs text-amber-700 hover:text-amber-700 transition-colors"
                   >
                     <Lightbulb className="w-3.5 h-3.5" />
                     {showHint ? "Ẩn gợi ý" : "Xem gợi ý trả lời"}
@@ -374,7 +373,7 @@ export default function MockInterviewPage() {
               </h3>
 
               {showHint && currentQ.hint && (
-                <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs flex items-start gap-2">
+                <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-700 text-xs flex items-start gap-2">
                   <Lightbulb className="w-4 h-4 shrink-0 mt-0.5" />
                   <span>{currentQ.hint}</span>
                 </div>
@@ -394,8 +393,8 @@ export default function MockInterviewPage() {
                     onClick={toggleRecording}
                     className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all ${
                       isRecording
-                        ? "bg-rose-500 text-white animate-pulse"
-                        : "bg-pink-500/10 text-pink-400 border border-pink-500/30 hover:bg-pink-500/20"
+                        ? "bg-rose-600 text-white animate-pulse"
+                        : "bg-pink-500/10 text-pink-700 border border-pink-500/30 hover:bg-pink-500/20"
                     }`}
                   >
                     {isRecording ? (
@@ -458,7 +457,7 @@ export default function MockInterviewPage() {
                   <button
                     type="button"
                     onClick={handleSubmitInterview}
-                    className="px-6 py-2.5 rounded-xl font-bold text-white bg-gradient-to-r from-emerald-600 to-green-600 hover:opacity-95 shadow-lg shadow-emerald-600/20 text-xs flex items-center gap-2 cursor-pointer"
+                    className="px-6 py-2.5 rounded-lg font-bold text-white bg-emerald-700 hover:bg-emerald-800 text-xs flex items-center gap-2 cursor-pointer"
                   >
                     <Send className="w-3.5 h-3.5" />
                     <span>Hoàn thành & Chấm điểm AI</span>
@@ -472,7 +471,7 @@ export default function MockInterviewPage() {
 
       {/* ── STAGE: SUBMITTING / EVALUATING ──────────────────────────────────── */}
       {stage === "SUBMITTING" && (
-        <div className="rounded-3xl border border-[var(--color-border)] bg-[var(--color-surface)] p-16 text-center space-y-4">
+        <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-16 text-center space-y-4">
           <Loader2 className="w-12 h-12 mx-auto text-pink-500 animate-spin" />
           <h2 className="text-xl font-bold text-[var(--color-text-primary)]">
             Gemini AI đang phân tích và chấm điểm buổi phỏng vấn...
@@ -488,31 +487,31 @@ export default function MockInterviewPage() {
       {stage === "SCORECARD" && evaluation && (
         <div className="space-y-6">
           {/* Top Score Banner */}
-          <div className="rounded-3xl border border-pink-500/30 bg-gradient-to-r from-slate-900/90 via-slate-900/80 to-slate-950 p-8 relative overflow-hidden backdrop-blur-md">
+          <div className="rounded-xl border border-pink-500/30 bg-white p-8 relative overflow-hidden ">
             <div className="flex flex-col sm:flex-row items-center justify-between gap-6">
               <div className="space-y-2 text-center sm:text-left">
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-xs font-bold uppercase">
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-700 border border-emerald-500/20 text-xs font-bold uppercase">
                   <Award className="w-3.5 h-3.5" />
                   Báo cáo đánh giá năng lực phỏng vấn
                 </div>
-                <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
+                <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
                   {evaluation.overall_score >= 75
                     ? "🎉 Xuất sắc! Bạn đã sẵn sàng chinh phục nhà tuyển dụng"
                     : evaluation.overall_score >= 50
                     ? "👍 Khá tốt! Cần trau chuốt thêm các luận điểm thực tế"
                     : "💡 Cần luyện tập thêm để tự tin tỏa sáng"}
                 </h2>
-                <p className="text-xs text-slate-300 max-w-xl">
+                <p className="text-xs text-slate-700 max-w-xl">
                   {evaluation.summary}
                 </p>
               </div>
 
               {/* Big Score Radial/Circle */}
-              <div className="shrink-0 flex flex-col items-center justify-center w-36 h-36 rounded-full bg-slate-950/80 border-4 border-pink-500/60 shadow-xl shadow-pink-500/20">
-                <span className="text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-pink-400 to-rose-300">
+              <div className="shrink-0 flex flex-col items-center justify-center w-36 h-36 rounded-full bg-slate-50 border-4 border-pink-500/60 ">
+                <span className="text-4xl font-extrabold text-blue-700">
                   {evaluation.overall_score}
                 </span>
-                <span className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">
+                <span className="text-[10px] text-slate-600 font-semibold uppercase tracking-wider">
                   Trên 100 điểm
                 </span>
               </div>
@@ -523,14 +522,14 @@ export default function MockInterviewPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Strengths */}
             <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-6 space-y-4">
-              <h3 className="text-sm font-bold text-emerald-400 flex items-center gap-2">
+              <h3 className="text-sm font-bold text-emerald-700 flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4" />
                 Điểm mạnh nổi bật
               </h3>
-              <ul className="space-y-2 text-xs text-slate-200">
+              <ul className="space-y-2 text-xs text-slate-800">
                 {evaluation.strengths.map((str, idx) => (
                   <li key={idx} className="flex items-start gap-2">
-                    <span className="text-emerald-400 mt-0.5">•</span>
+                    <span className="text-emerald-700 mt-0.5">•</span>
                     <span>{str}</span>
                   </li>
                 ))}
@@ -539,14 +538,14 @@ export default function MockInterviewPage() {
 
             {/* Improvements */}
             <div className="rounded-2xl border border-amber-500/20 bg-amber-500/5 p-6 space-y-4">
-              <h3 className="text-sm font-bold text-amber-400 flex items-center gap-2">
+              <h3 className="text-sm font-bold text-amber-700 flex items-center gap-2">
                 <AlertTriangle className="w-4 h-4" />
                 Điểm cần cải thiện & khắc phục
               </h3>
-              <ul className="space-y-2 text-xs text-slate-200">
+              <ul className="space-y-2 text-xs text-slate-800">
                 {evaluation.improvements.map((imp, idx) => (
                   <li key={idx} className="flex items-start gap-2">
-                    <span className="text-amber-400 mt-0.5">•</span>
+                    <span className="text-amber-700 mt-0.5">•</span>
                     <span>{imp}</span>
                   </li>
                 ))}
@@ -555,9 +554,9 @@ export default function MockInterviewPage() {
           </div>
 
           {/* Detailed Question by Question Feedback */}
-          <div className="rounded-3xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 sm:p-8 space-y-6">
+          <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 sm:p-8 space-y-6">
             <h3 className="text-base font-bold text-[var(--color-text-primary)] flex items-center gap-2">
-              <TrendingUp className="w-4 h-4 text-pink-400" />
+              <TrendingUp className="w-4 h-4 text-pink-700" />
               Chi tiết nhận xét & Câu trả lời mẫu cho từng câu hỏi
             </h3>
 
@@ -569,7 +568,7 @@ export default function MockInterviewPage() {
                 >
                   <div className="flex items-start justify-between gap-4">
                     <div className="space-y-1">
-                      <span className="text-[10px] font-bold text-pink-400 uppercase tracking-wider">
+                      <span className="text-[10px] font-bold text-pink-700 uppercase tracking-wider">
                         Câu hỏi {item.question_id || idx + 1}
                       </span>
                       <h4 className="text-sm font-semibold text-[var(--color-text-primary)]">
@@ -580,10 +579,10 @@ export default function MockInterviewPage() {
                     <span
                       className={`px-3 py-1 rounded-full text-xs font-bold border shrink-0 ${
                         item.score >= 75
-                          ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
+                          ? "bg-emerald-500/10 text-emerald-700 border-emerald-500/20"
                           : item.score >= 50
-                          ? "bg-amber-500/10 text-amber-400 border-amber-500/20"
-                          : "bg-rose-500/10 text-rose-400 border-rose-500/20"
+                          ? "bg-amber-500/10 text-amber-700 border-amber-500/20"
+                          : "bg-rose-500/10 text-rose-700 border-rose-500/20"
                       }`}
                     >
                       {item.score} / 100 điểm
@@ -591,29 +590,29 @@ export default function MockInterviewPage() {
                   </div>
 
                   {/* User answer */}
-                  <div className="p-3 rounded-xl bg-slate-900/60 border border-slate-800 text-xs">
-                    <span className="text-slate-400 font-semibold block mb-1">
+                  <div className="p-3 rounded-xl bg-white border border-slate-200 text-xs">
+                    <span className="text-slate-600 font-semibold block mb-1">
                       Câu trả lời của bạn:
                     </span>
-                    <p className="text-slate-200 italic">
+                    <p className="text-slate-800 italic">
                       &quot;{item.user_answer || "Chưa cung cấp câu trả lời."}&quot;
                     </p>
                   </div>
 
                   {/* AI Critique */}
                   <div className="p-3 rounded-xl bg-pink-500/5 border border-pink-500/20 text-xs space-y-1">
-                    <span className="text-pink-400 font-semibold block">
+                    <span className="text-pink-700 font-semibold block">
                       💡 Đánh giá của AI:
                     </span>
-                    <p className="text-slate-300 leading-relaxed">{item.feedback}</p>
+                    <p className="text-slate-700 leading-relaxed">{item.feedback}</p>
                   </div>
 
                   {/* Optimal sample answer */}
                   <div className="p-3.5 rounded-xl bg-indigo-500/5 border border-indigo-500/20 text-xs space-y-1">
-                    <span className="text-indigo-400 font-semibold block">
-                      ✨ Câu trả lời mẫu tối ưu (STAR Method):
+                    <span className="text-indigo-700 font-semibold block">
+                       Câu trả lời mẫu tối ưu (STAR Method):
                     </span>
-                    <p className="text-slate-300 leading-relaxed font-mono text-[11px]">
+                    <p className="text-slate-700 leading-relaxed font-mono text-[11px]">
                       {item.sample_answer}
                     </p>
                   </div>
@@ -624,15 +623,15 @@ export default function MockInterviewPage() {
 
           {/* Action Plan */}
           {evaluation.action_plan && evaluation.action_plan.length > 0 && (
-            <div className="rounded-2xl border border-indigo-500/30 bg-gradient-to-r from-indigo-500/10 to-purple-500/10 p-6 space-y-3">
-              <h3 className="text-sm font-bold text-indigo-300 flex items-center gap-2">
+            <div className="rounded-2xl border border-indigo-500/30 bg-blue-50 p-6 space-y-3">
+              <h3 className="text-sm font-bold text-indigo-700 flex items-center gap-2">
                 <Lightbulb className="w-4 h-4" />
                 Kế hoạch hành động để phỏng vấn thực tế tốt hơn
               </h3>
-              <ul className="space-y-1.5 text-xs text-slate-300">
+              <ul className="space-y-1.5 text-xs text-slate-700">
                 {evaluation.action_plan.map((act, i) => (
                   <li key={i} className="flex items-start gap-2">
-                    <ArrowRight className="w-3.5 h-3.5 text-indigo-400 mt-0.5 shrink-0" />
+                    <ArrowRight className="w-3.5 h-3.5 text-indigo-700 mt-0.5 shrink-0" />
                     <span>{act}</span>
                   </li>
                 ))}

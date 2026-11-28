@@ -45,18 +45,12 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4">
-      {/* Background gradient effects */}
-      <div className="fixed inset-0 pointer-events-none">
-        <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-indigo-600/5 rounded-full blur-3xl" />
-        <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-violet-600/5 rounded-full blur-3xl" />
-      </div>
-
-      <div className="w-full max-w-md relative z-10 animate-slide-up">
+    <div className="flex min-h-screen items-center justify-center px-4 py-8">
+      <div className="w-full max-w-md">
         {/* Logo */}
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 mb-4">
-            <Briefcase className="w-7 h-7 text-indigo-400" />
+            <Briefcase className="w-7 h-7 text-indigo-700" />
           </div>
           <h1 className="text-2xl font-bold text-[var(--color-text-primary)]">
             Chào mừng trở lại
@@ -70,7 +64,7 @@ export default function LoginPage() {
         <div className="card">
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
             {error && (
-              <div className="p-3 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-400 text-sm">
+              <div className="p-3 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-700 text-sm">
                 {error}
               </div>
             )}
@@ -89,7 +83,7 @@ export default function LoginPage() {
                 />
               </div>
               {errors.email && (
-                <p className="text-rose-400 text-xs mt-1">
+                <p className="text-rose-700 text-xs mt-1">
                   {errors.email.message}
                 </p>
               )}
@@ -109,7 +103,7 @@ export default function LoginPage() {
                 />
               </div>
               {errors.password && (
-                <p className="text-rose-400 text-xs mt-1">
+                <p className="text-rose-700 text-xs mt-1">
                   {errors.password.message}
                 </p>
               )}
@@ -135,7 +129,7 @@ export default function LoginPage() {
             Chưa có tài khoản?{" "}
             <Link
               href="/register"
-              className="text-indigo-400 hover:text-indigo-300 font-medium transition-colors"
+              className="text-indigo-700 hover:text-indigo-700 font-medium transition-colors"
             >
               Đăng ký ngay
             </Link>

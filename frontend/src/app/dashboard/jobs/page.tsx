@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import apiClient from "@/lib/api-client";
 import {
@@ -27,6 +28,7 @@ import {
   Loader2,
   Calendar,
   Clock,
+  FileText,
 } from "lucide-react";
 
 export default function JobsManagementPage() {
@@ -219,7 +221,7 @@ export default function JobsManagementPage() {
                     <td className="py-3.5 px-4">
                       <div className="flex items-center gap-3">
                         <div className="w-8 h-8 rounded-lg bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center shrink-0">
-                          <Building className="w-4 h-4 text-indigo-400" />
+                          <Building className="w-4 h-4 text-indigo-700" />
                         </div>
                         <div className="overflow-hidden">
                           <div className="flex items-center gap-1.5 font-semibold text-[var(--color-text-primary)] leading-tight">
@@ -229,7 +231,7 @@ export default function JobsManagementPage() {
                                 href={job.job_url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="text-[var(--color-text-muted)] hover:text-indigo-400 transition-colors"
+                                className="text-[var(--color-text-muted)] hover:text-indigo-700 transition-colors"
                                 title="Xem bài đăng tuyển dụng"
                               >
                                 <ExternalLink className="w-3.5 h-3.5" />
@@ -266,7 +268,7 @@ export default function JobsManagementPage() {
                           <span>{formatDate(job.applied_date || job.created_at)}</span>
                         </div>
                         {getInterviewCountdown(job.interview_date) && (
-                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30 w-fit">
+                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-700 border border-amber-500/30 w-fit">
                             <Clock className="w-2.5 h-2.5" />
                             {getInterviewCountdown(job.interview_date)}
                           </span>
@@ -291,6 +293,7 @@ export default function JobsManagementPage() {
                           <option value={JobStatus.INTERVIEWING}>Phỏng vấn</option>
                           <option value={JobStatus.OFFERED}>Nhận Offer</option>
                           <option value={JobStatus.REJECTED}>Bị từ chối</option>
+                          <option value={JobStatus.INVITED}>Được mời</option>
                         </select>
                       </div>
                     </td>
@@ -298,17 +301,26 @@ export default function JobsManagementPage() {
                     {/* Actions */}
                     <td className="py-3.5 px-4 text-right">
                       <div className="inline-flex items-center gap-1">
+                        <Link
+                          href={`/dashboard/jobs/${job.id}/resume-builder`}
+                          className="rounded-md p-1.5 text-[var(--color-text-muted)] transition-colors hover:bg-emerald-500/10 hover:text-emerald-700"
+                          title="Tạo CV theo công việc" aria-label="Tạo CV theo công việc"
+                        >
+                          <FileText className="h-4 w-4" />
+                        </Link>
                         <button
                           onClick={() => setEditingJob(job)}
-                          className="p-1.5 rounded-md text-[var(--color-text-muted)] hover:text-indigo-400 hover:bg-indigo-500/10 transition-colors"
+                          className="p-1.5 rounded-md text-[var(--color-text-muted)] hover:text-indigo-700 hover:bg-indigo-500/10 transition-colors"
                           title="Chỉnh sửa đơn"
+                          aria-label={`Chỉnh sửa đơn ứng tuyển vị trí ${job.position_title}`}
                         >
                           <Edit2 className="w-4 h-4" />
                         </button>
                         <button
                           onClick={() => setDeletingJob(job)}
-                          className="p-1.5 rounded-md text-[var(--color-text-muted)] hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
+                          className="p-1.5 rounded-md text-[var(--color-text-muted)] hover:text-rose-700 hover:bg-rose-500/10 transition-colors"
                           title="Xóa đơn"
+                          aria-label={`Xóa đơn ứng tuyển vị trí ${job.position_title}`}
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>

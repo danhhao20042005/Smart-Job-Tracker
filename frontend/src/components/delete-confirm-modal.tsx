@@ -37,7 +37,7 @@ export function DeleteConfirmModal({
       <div className="modal-content max-w-sm">
         <div className="flex items-center gap-3 mb-4">
           <div className="w-10 h-10 rounded-full bg-rose-500/15 border border-rose-500/30 flex items-center justify-center shrink-0">
-            <AlertTriangle className="w-5 h-5 text-rose-400" />
+            <AlertTriangle className="w-5 h-5 text-rose-700" />
           </div>
           <div>
             <h4 className="text-base font-bold text-[var(--color-text-primary)] leading-tight">

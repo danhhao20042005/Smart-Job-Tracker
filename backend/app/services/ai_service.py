@@ -30,6 +30,11 @@ logger = logging.getLogger(__name__)
 # ── Dynamic API Key Retrieval ────────────────────────────────────────────────
 def _get_api_key() -> str:
     """Return the current GEMINI_API_KEY, re-reading .env if needed."""
+    if os.getenv("TESTING", "").lower() in ("1", "true"):
+        configured_key = os.getenv("GEMINI_API_KEY", "")
+        # Don't make live Gemini calls in tests when the key came from .env.
+        # Unit tests may patch GEMINI_API_KEY (for example to "fake-key") to exercise the SDK path.
+        return "" if configured_key == GEMINI_API_KEY else GEMINI_API_KEY
     load_dotenv(override=True)
     return os.getenv("GEMINI_API_KEY", "") or GEMINI_API_KEY
 

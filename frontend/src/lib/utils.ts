@@ -21,6 +21,7 @@ export function getStatusColor(status: string): string {
     INTERVIEWING: "bg-amber-500/15 text-amber-400 border-amber-500/30",
     OFFERED: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30",
     REJECTED: "bg-rose-500/15 text-rose-400 border-rose-500/30",
+    INVITED: "bg-violet-500/15 text-violet-400 border-violet-500/30",
   };
   return colors[status] || "bg-gray-500/15 text-gray-400 border-gray-500/30";
 }
@@ -32,6 +33,7 @@ export function getStatusLabel(status: string): string {
     INTERVIEWING: "Phỏng vấn",
     OFFERED: "Nhận Offer",
     REJECTED: "Từ chối",
+    INVITED: "Được mời",
   };
   return labels[status] || status;
 }

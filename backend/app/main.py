@@ -1,4 +1,5 @@
 import os
+import asyncio
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -10,11 +11,14 @@ from prometheus_fastapi_instrumentator import Instrumentator
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 
-from app.core.config import ALLOWED_ORIGINS, UPLOAD_DIR, SENTRY_DSN
+from app.core.config import ALLOWED_ORIGINS, UPLOAD_DIR, SENTRY_DSN, TELEGRAM_BOT_TOKEN
 from app.core.limiter import limiter
 from app.database import engine, Base
 from app.routers import auth, jobs, analytics, attachments, payment, mock_interview
 from app.routers import ai as ai_router
+from app.routers import notifications, recruiter, telegram_bot
+from app.core.redis_client import close_redis_client
+from app.services.telegram_service import run_interview_reminder_scheduler
 
 # ── Sentry Initialisation ─────────────────────────────────────────────────────
 if SENTRY_DSN:
@@ -40,7 +44,17 @@ async def lifespan(app: FastAPI):
             await conn.run_sync(Base.metadata.create_all)
     except Exception:
         pass
-    yield
+    stop_event = asyncio.Event()
+    scheduler_task = None
+    if TELEGRAM_BOT_TOKEN:
+        scheduler_task = asyncio.create_task(run_interview_reminder_scheduler(stop_event))
+    try:
+        yield
+    finally:
+        if scheduler_task:
+            stop_event.set()
+            await scheduler_task
+        await close_redis_client()
 
 
 # ── Application ───────────────────────────────────────────────────────────────
@@ -80,6 +94,9 @@ app.include_router(attachments.router)
 app.include_router(ai_router.router)
 app.include_router(payment.router)
 app.include_router(mock_interview.router)
+app.include_router(notifications.router)
+app.include_router(recruiter.router)
+app.include_router(telegram_bot.router)
 
 # ── Prometheus Metrics (/metrics) ─────────────────────────────────────────────
 Instrumentator(

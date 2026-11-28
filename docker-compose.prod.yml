@@ -61,6 +61,10 @@ services:
       UPLOAD_DIR: uploads/attachments
       # ── AI ─────────────────────────────────────────────────────────────────
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME:-}
+      TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET:-}
+      TELEGRAM_REMINDER_POLL_SECONDS: ${TELEGRAM_REMINDER_POLL_SECONDS:-300}
       # ── Observability ────────────────────────────────────────────────────────
       SENTRY_DSN: ${SENTRY_DSN:-}
       ENABLE_METRICS: "true"           # Activates prometheus-fastapi-instrumentator

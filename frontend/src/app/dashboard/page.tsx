@@ -67,7 +67,7 @@ export default function DashboardOverviewPage() {
   if (error || !data) {
     return (
       <div className="card text-center py-12">
-        <p className="text-rose-400 mb-2 font-medium">Không thể tải dữ liệu phân tích</p>
+        <p className="text-rose-700 mb-2 font-medium">Không thể tải dữ liệu phân tích</p>
         <p className="text-xs text-[var(--color-text-muted)]">
           Vui lòng kiểm tra lại kết nối với API backend.
         </p>
@@ -99,7 +99,7 @@ export default function DashboardOverviewPage() {
       value: data.total_applications,
       icon: Briefcase,
       borderClass: "stat-card-indigo",
-      iconColor: "text-indigo-400",
+      iconColor: "text-indigo-700",
       bgColor: "bg-indigo-500/10",
       description: "Tổng hồ sơ đã tạo",
     },
@@ -108,7 +108,7 @@ export default function DashboardOverviewPage() {
       value: data.status_counts?.INTERVIEWING || 0,
       icon: Users,
       borderClass: "stat-card-amber",
-      iconColor: "text-amber-400",
+      iconColor: "text-amber-700",
       bgColor: "bg-amber-500/10",
       description: "Cơ hội đang trao đổi",
     },
@@ -117,7 +117,7 @@ export default function DashboardOverviewPage() {
       value: data.status_counts?.OFFERED || 0,
       icon: Award,
       borderClass: "stat-card-emerald",
-      iconColor: "text-emerald-400",
+      iconColor: "text-emerald-700",
       bgColor: "bg-emerald-500/10",
       description: "Thành công đạt mục tiêu",
     },
@@ -126,7 +126,7 @@ export default function DashboardOverviewPage() {
       value: `${(data.interview_rate * 100).toFixed(1)}%`,
       icon: TrendingUp,
       borderClass: "stat-card-violet",
-      iconColor: "text-violet-400",
+      iconColor: "text-violet-700",
       bgColor: "bg-violet-500/10",
       description: "Tỷ lệ chuyển đổi hồ sơ",
     },
@@ -325,7 +325,7 @@ export default function DashboardOverviewPage() {
 
           <Link
             href="/dashboard/jobs"
-            className="text-xs font-medium text-indigo-400 hover:text-indigo-300 flex items-center gap-1 transition-colors"
+            className="text-xs font-medium text-indigo-700 hover:text-indigo-700 flex items-center gap-1 transition-colors"
           >
             Xem tất cả
             <ArrowUpRight className="w-3.5 h-3.5" />
@@ -352,7 +352,7 @@ export default function DashboardOverviewPage() {
                   >
                     <td className="py-3.5 px-4 font-medium text-[var(--color-text-primary)] flex items-center gap-2.5">
                       <div className="w-7 h-7 rounded-md bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center shrink-0">
-                        <Building className="w-3.5 h-3.5 text-indigo-400" />
+                        <Building className="w-3.5 h-3.5 text-indigo-700" />
                       </div>
                       <span className="truncate">{job.company_name}</span>
                     </td>
@@ -369,7 +369,7 @@ export default function DashboardOverviewPage() {
                           {formatDate(job.created_at)}
                         </div>
                         {getInterviewCountdown(job.interview_date) && (
-                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30 w-fit">
+                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-700 border border-amber-500/30 w-fit">
                             <Clock className="w-2.5 h-2.5" />
                             {getInterviewCountdown(job.interview_date)}
                           </span>

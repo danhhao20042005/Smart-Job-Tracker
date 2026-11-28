@@ -5,11 +5,17 @@ export enum JobStatus {
   INTERVIEWING = "INTERVIEWING",
   OFFERED = "OFFERED",
   REJECTED = "REJECTED",
+  INVITED = "INVITED",
 }
 
 export enum UserTier {
   FREE = "FREE",
   PRO = "PRO",
+}
+
+export enum UserRole {
+  CANDIDATE = "CANDIDATE",
+  RECRUITER = "RECRUITER",
 }
 
 // ==================== USER TYPES ====================
@@ -20,12 +26,17 @@ export interface User {
   avatar_url: string | null;
   tier: UserTier;
   ai_usage_count: number;
+  role: UserRole;
+  is_open_to_work: boolean;
+  telegram_chat_id: string | null;
+  telegram_notifications_enabled: boolean;
 }
 
 export interface UserRegister {
   full_name: string;
   email: string;
   password: string;
+  role?: UserRole;
 }
 
 export interface UserLogin {
@@ -185,5 +196,46 @@ export interface MockInterviewEvaluationResponse {
   improvements: string[];
   detailed_feedback: MockInterviewQuestionFeedback[];
   action_plan: string[];
+}
+
+export interface ResumeExperience {
+  role: string;
+  company: string;
+  dates: string;
+  bullets: string[];
+}
+
+export interface ResumeProject {
+  name: string;
+  description: string;
+  technologies: string[];
+}
+
+export interface TailoredResumeContent {
+  personal_info: Record<string, string>;
+  summary: string;
+  experience: ResumeExperience[];
+  projects: ResumeProject[];
+  skills: string[];
+  match_score?: number | null;
+}
+
+export interface GeneratedResume {
+  id: string;
+  user_id: string;
+  job_id: number;
+  tailored_content_json: TailoredResumeContent;
+  template_name: string;
+  created_at: string;
+}
+
+export interface CandidateProfile {
+  candidate_id: string;
+  display_name: string;
+  headline?: string | null;
+  skills: string[];
+  match_score?: number | null;
+  experience: ResumeExperience[];
+  projects: ResumeProject[];
 }
 

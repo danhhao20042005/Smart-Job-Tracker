@@ -8,7 +8,7 @@ import React, {
   useCallback,
 } from "react";
 import apiClient from "@/lib/api-client";
-import type { User, Token } from "@/lib/types";
+import type { User, Token, UserRole } from "@/lib/types";
 
 interface AuthContextType {
   user: User | null;
@@ -18,7 +18,8 @@ interface AuthContextType {
   register: (
     full_name: string,
     email: string,
-    password: string
+    password: string,
+    role?: UserRole
   ) => Promise<void>;
   logout: () => void;
   refreshUser: () => Promise<void>;
@@ -73,11 +74,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const register = useCallback(
-    async (full_name: string, email: string, password: string) => {
+    async (full_name: string, email: string, password: string, role?: UserRole) => {
       await apiClient.post("/api/v1/auth/register", {
         full_name,
         email,
         password,
+        role,
       });
       // Tự động đăng nhập sau khi đăng ký
       await login(email, password);
