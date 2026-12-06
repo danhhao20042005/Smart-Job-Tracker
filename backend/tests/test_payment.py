@@ -4,7 +4,16 @@ test_payment.py – Integration tests for MoMo Payment & AI Quota Paywall.
 
 import pytest
 from httpx import AsyncClient
+from app.core.config import MOMO_SECRET_KEY
+from app.routers import payment as payment_router
 from tests.conftest import create_user_and_login
+
+
+def _sign_ipn(payload: dict) -> dict:
+    signed = dict(payload)
+    raw = payment_router._signed_fields(signed, payment_router.LEGACY_SIGNED_FIELDS)
+    signed["signature"] = payment_router._generate_momo_signature(raw, MOMO_SECRET_KEY)
+    return signed
 
 
 @pytest.mark.asyncio
@@ -41,8 +50,8 @@ async def test_momo_ipn_success(client: AsyncClient):
     assert create_resp.status_code == 200
     order_id = create_resp.json()["order_id"]
 
-    # 2. Simulate MoMo IPN callback
-    ipn_payload = {
+    # 2. Unsigned/invalid IPN callback should be rejected
+    bad_ipn = {
         "partnerCode": "MOMO",
         "orderId": order_id,
         "requestId": order_id,
@@ -52,10 +61,15 @@ async def test_momo_ipn_success(client: AsyncClient):
         "resultCode": 0,
         "message": "Successful.",
     }
+    bad_resp = await client.post("/api/v1/payment/momo/ipn", json=bad_ipn)
+    assert bad_resp.status_code == 401
+
+    # 3. Simulate validly signed MoMo IPN callback
+    ipn_payload = _sign_ipn(bad_ipn)
     ipn_resp = await client.post("/api/v1/payment/momo/ipn", json=ipn_payload)
     assert ipn_resp.status_code == 204
 
-    # 3. Check upgraded quota
+    # 4. Check upgraded quota
     quota_resp = await client.get("/api/v1/payment/quota", headers=headers)
     assert quota_resp.status_code == 200
     assert quota_resp.json()["tier"] == "PRO"
@@ -63,11 +77,17 @@ async def test_momo_ipn_success(client: AsyncClient):
 
 
 @pytest.mark.asyncio
-async def test_momo_confirm_return(client: AsyncClient):
+async def test_momo_confirm_return(client: AsyncClient, monkeypatch):
     headers = await create_user_and_login(client, email="return_user@test.com")
 
     create_resp = await client.post("/api/v1/payment/momo/create", headers=headers)
     order_id = create_resp.json()["order_id"]
+
+    async def fake_query_momo(oid: str):
+        assert oid == order_id
+        return {"resultCode": 0, "amount": 99000, "transId": 987654321}
+
+    monkeypatch.setattr(payment_router, "_query_momo_order", fake_query_momo)
 
     confirm_resp = await client.post(
         f"/api/v1/payment/momo/confirm-return?order_id={order_id}&result_code=0",

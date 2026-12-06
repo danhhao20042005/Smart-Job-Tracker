@@ -3,6 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from fastapi.security import OAuth2PasswordRequestForm
 from app.core.limiter import limiter
+from app.core.config import ADMIN_EMAILS
 from app.database import get_db
 from app.models import User, AuthProvider
 from app.schemas import UserRegister, Token, UserOut
@@ -20,6 +21,10 @@ router = APIRouter(prefix="/api/v1/auth", tags=["Authentication"])
 @router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED)
 @limiter.limit("5/minute")
 async def register(request: Request, user_in: UserRegister, db: AsyncSession = Depends(get_db)):
+    from app.models import UserRole
+    is_bootstrap_admin = user_in.email.casefold() in ADMIN_EMAILS
+    if user_in.role == UserRole.ADMIN and not is_bootstrap_admin:
+        raise HTTPException(status_code=403, detail="Admin accounts can only be assigned by an administrator.")
     result = await db.execute(select(User).where(User.email == user_in.email))
     existing_user = result.scalars().first()
     if existing_user:
@@ -33,7 +38,7 @@ async def register(request: Request, user_in: UserRegister, db: AsyncSession = D
         password_hash=hash_password(user_in.password),
         full_name=user_in.full_name,
         provider=AuthProvider.LOCAL,
-        role=user_in.role,
+        role=UserRole.ADMIN if is_bootstrap_admin else user_in.role,
     )
     db.add(new_user)
     await db.commit()
@@ -58,6 +63,14 @@ async def login(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Email hoặc mật khẩu không chính xác."
         )
+    if not user.is_active:
+        raise HTTPException(status_code=403, detail="This account is disabled.")
+
+    if user.email.casefold() in ADMIN_EMAILS and user.role.value != "ADMIN":
+        from app.models import UserRole
+        user.role = UserRole.ADMIN
+        await db.commit()
+        await db.refresh(user)
 
     access_token = create_access_token(data={"sub": str(user.id)})
     return Token(

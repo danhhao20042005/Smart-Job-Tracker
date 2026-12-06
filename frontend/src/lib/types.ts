@@ -16,6 +16,7 @@ export enum UserTier {
 export enum UserRole {
   CANDIDATE = "CANDIDATE",
   RECRUITER = "RECRUITER",
+  ADMIN = "ADMIN",
 }
 
 // ==================== USER TYPES ====================
@@ -30,6 +31,8 @@ export interface User {
   is_open_to_work: boolean;
   telegram_chat_id: string | null;
   telegram_notifications_enabled: boolean;
+  phone_number?: string | null;
+  recruiter_credits: number;
 }
 
 export interface UserRegister {
@@ -237,5 +240,79 @@ export interface CandidateProfile {
   match_score?: number | null;
   experience: ResumeExperience[];
   projects: ResumeProject[];
+}
+
+export interface ConversationSummary {
+  id: string;
+  recruiter_id: string;
+  candidate_id: string;
+  job_id: number;
+  participant_name: string;
+  company_name: string;
+  position_title: string;
+  last_message: string | null;
+  last_message_at: string | null;
+  unread_count: number;
+}
+
+export interface ChatMessage {
+  id: string;
+  conversation_id: string;
+  sender_id: string;
+  content: string;
+  is_read: boolean;
+  created_at: string;
+}
+
+export interface AppNotification {
+  id: string;
+  title: string;
+  message: string;
+  type: string;
+  is_read: boolean;
+  created_at: string;
+}
+
+export interface ContactUnlock {
+  candidate_id: string;
+  email: string;
+  phone_number: string | null;
+  credits_remaining: number;
+}
+
+export interface AdminUser {
+  id: string;
+  email: string;
+  full_name: string;
+  role: UserRole;
+  tier: UserTier;
+  is_active: boolean;
+  recruiter_credits: number;
+  ai_usage_count: number;
+  created_at: string;
+}
+
+export interface AdminOverview {
+  total_users: number;
+  candidates: number;
+  recruiters: number;
+  pro_users: number;
+  pro_conversion_rate: number;
+  monthly_revenue_vnd: number;
+  gemini_ai_calls: number;
+  revenue_trend: { month: string; value: number }[];
+  user_growth: { month: string; value: number }[];
+}
+
+export interface AdminPayment {
+  id: string;
+  user_id: string;
+  user_email: string;
+  momo_order_id: string;
+  momo_trans_id: string | null;
+  amount: number;
+  status: string;
+  plan: string;
+  created_at: string;
 }
 

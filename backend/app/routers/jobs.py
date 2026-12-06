@@ -11,6 +11,7 @@ from app.models import JobApplication, User, JobStatus
 from app.schemas import JobCreate, JobUpdate, JobOut, JobPaginatedResponse
 from app.core.security import get_current_user
 from app.services.email import send_interview_reminder_email
+from app.services.google_calendar import delete_job_event, sync_job_interview
 
 router = APIRouter(prefix="/api/v1/jobs", tags=["Job Applications"])
 
@@ -27,6 +28,7 @@ async def create_job(
     db.add(new_job)
     await db.commit()
     await db.refresh(new_job)
+    await sync_job_interview(db, current_user, new_job)
 
     if new_job.interview_date:
         background_tasks.add_task(
@@ -136,6 +138,7 @@ async def update_job(
 
     await db.commit()
     await db.refresh(job)
+    await sync_job_interview(db, current_user, job)
 
     # Fire email reminder if interview_date was newly set or changed
     new_interview_date = job.interview_date
@@ -172,6 +175,7 @@ async def delete_job(
             detail="Không tìm thấy hồ sơ công việc.",
         )
 
+    await delete_job_event(current_user, job)
     await db.delete(job)
     await db.commit()
     return None

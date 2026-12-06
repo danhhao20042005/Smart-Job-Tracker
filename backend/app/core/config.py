@@ -63,6 +63,22 @@ PRO_PRICE_VND: int = int(os.getenv("PRO_PRICE_VND", "99000"))
 # ── AI Quota Management ──────────────────────────────────────────
 FREE_TIER_AI_LIMIT: int = int(os.getenv("FREE_TIER_AI_LIMIT", "5"))
 
+GOOGLE_CLIENT_ID: str = os.getenv("GOOGLE_CLIENT_ID", "")
+GOOGLE_CLIENT_SECRET: str = os.getenv("GOOGLE_CLIENT_SECRET", "")
+GOOGLE_REDIRECT_URI: str = os.getenv(
+    "GOOGLE_REDIRECT_URI", "http://localhost:8000/api/v1/calendar/google/callback"
+)
+FRONTEND_URL: str = os.getenv("FRONTEND_URL", "http://localhost:3000")
+ADMIN_EMAILS: set[str] = {
+    email.strip().casefold()
+    for email in os.getenv("ADMIN_EMAILS", "").split(",")
+    if email.strip()
+}
+MOMO_QUERY_ENDPOINT: str = os.getenv(
+    "MOMO_QUERY_ENDPOINT", "https://test-payment.momo.vn/v2/gateway/api/query"
+)
+CREDIT_PACK_PRICE_VND: int = int(os.getenv("CREDIT_PACK_PRICE_VND", "199000"))
+
 TELEGRAM_BOT_TOKEN: str = os.getenv("TELEGRAM_BOT_TOKEN", "")
 TELEGRAM_BOT_USERNAME: str = os.getenv("TELEGRAM_BOT_USERNAME", "")
 TELEGRAM_WEBHOOK_SECRET: str = os.getenv("TELEGRAM_WEBHOOK_SECRET", "")

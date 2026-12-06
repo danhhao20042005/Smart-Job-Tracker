@@ -24,12 +24,14 @@ class UserOut(BaseModel):
     email: EmailStr
     full_name: str
     avatar_url: Optional[str] = None
+    phone_number: Optional[str] = None
     tier: UserTier = UserTier.FREE
     ai_usage_count: int = 0
     role: UserRole = UserRole.CANDIDATE
     is_open_to_work: bool = False
     telegram_chat_id: Optional[str] = None
     telegram_notifications_enabled: bool = True
+    recruiter_credits: int = 3
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -253,6 +255,7 @@ class ResumeUpdate(BaseModel):
 class CandidateSettingsUpdate(BaseModel):
     is_open_to_work: Optional[bool] = None
     telegram_notifications_enabled: Optional[bool] = None
+    phone_number: Optional[str] = Field(default=None, max_length=40)
 
 
 class TelegramLinkCodeOut(BaseModel):
@@ -286,3 +289,131 @@ class RecruiterInviteOut(BaseModel):
     job_id: int
     candidate_id: uuid.UUID
     status: JobStatus
+
+
+class MessageCreate(BaseModel):
+    content: str = Field(..., min_length=1, max_length=5000)
+
+
+class MessageOut(BaseModel):
+    id: uuid.UUID
+    conversation_id: uuid.UUID
+    sender_id: uuid.UUID
+    content: str
+    is_read: bool
+    created_at: datetime
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ConversationOut(BaseModel):
+    id: uuid.UUID
+    recruiter_id: uuid.UUID
+    candidate_id: uuid.UUID
+    job_id: int
+    participant_name: str
+    company_name: str
+    position_title: str
+    last_message: Optional[str] = None
+    last_message_at: Optional[datetime] = None
+    unread_count: int = 0
+
+
+class ConversationListOut(BaseModel):
+    items: List[ConversationOut]
+    total: int
+
+
+class MessagePageOut(BaseModel):
+    items: List[MessageOut]
+    total: int
+    page: int
+    limit: int
+    total_pages: int
+
+
+class NotificationOut(BaseModel):
+    id: uuid.UUID
+    title: str
+    message: str
+    type: str
+    is_read: bool
+    created_at: datetime
+    model_config = ConfigDict(from_attributes=True)
+
+
+class NotificationListOut(BaseModel):
+    items: List[NotificationOut]
+    unread_count: int
+
+
+class ContactUnlockOut(BaseModel):
+    candidate_id: uuid.UUID
+    email: EmailStr
+    phone_number: Optional[str] = None
+    credits_remaining: int
+
+
+class GoogleCalendarStatusOut(BaseModel):
+    connected: bool
+    sync_enabled: bool
+
+
+class AdminUserUpdate(BaseModel):
+    role: Optional[UserRole] = None
+    is_active: Optional[bool] = None
+
+
+class AdminUserOut(BaseModel):
+    id: uuid.UUID
+    email: EmailStr
+    full_name: str
+    role: UserRole
+    tier: UserTier
+    is_active: bool
+    recruiter_credits: int
+    ai_usage_count: int
+    created_at: datetime
+    model_config = ConfigDict(from_attributes=True)
+
+
+class AdminUsersOut(BaseModel):
+    items: List[AdminUserOut]
+    total: int
+    page: int
+    limit: int
+
+
+class AdminMonthMetric(BaseModel):
+    month: str
+    value: int
+
+
+class AdminOverviewOut(BaseModel):
+    total_users: int
+    candidates: int
+    recruiters: int
+    pro_users: int
+    pro_conversion_rate: float
+    monthly_revenue_vnd: int
+    gemini_ai_calls: int
+    revenue_trend: List[AdminMonthMetric]
+    user_growth: List[AdminMonthMetric]
+
+
+class AdminPaymentOut(BaseModel):
+    id: uuid.UUID
+    user_id: uuid.UUID
+    user_email: EmailStr
+    momo_order_id: str
+    momo_trans_id: Optional[str]
+    amount: int
+    status: str
+    plan: str
+    created_at: datetime
+
+
+class AdminPaymentsOut(BaseModel):
+    items: List[AdminPaymentOut]
+    total: int
+    page: int
+    limit: int

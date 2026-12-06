@@ -14,9 +14,12 @@ import {
   Crown,
   Bell,
   Search,
+  MessageSquare,
+  CalendarDays,
 } from "lucide-react";
 import { UserRole, UserTier } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { NotificationBell } from "@/components/notification-bell";
 
 function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -25,6 +28,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!isLoading && !user) router.replace("/login");
+    if (!isLoading && user?.role === UserRole.ADMIN) router.replace("/admin");
   }, [user, isLoading, router]);
 
   if (isLoading) {
@@ -39,16 +43,21 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   }
 
   if (!user) return null;
+  if (user.role === UserRole.ADMIN) return null;
 
   const navItems = [
     { label: "Tổng quan", href: "/dashboard", icon: LayoutDashboard, active: pathname === "/dashboard" },
     { label: "Đơn ứng tuyển", href: "/dashboard/jobs", icon: ListTodo, active: pathname.startsWith("/dashboard/jobs") },
+    { label: "Tin nhắn", href: "/dashboard/messages", icon: MessageSquare, active: pathname.startsWith("/dashboard/messages") },
     {
       label: user.role === UserRole.RECRUITER ? "Talent Pool" : "Thông báo & hồ sơ",
       href: user.role === UserRole.RECRUITER ? "/recruiter/talent-pool" : "/dashboard/settings/notifications",
       icon: user.role === UserRole.RECRUITER ? Search : Bell,
-      active: pathname.startsWith(user.role === UserRole.RECRUITER ? "/recruiter" : "/dashboard/settings"),
+      active: pathname.startsWith(user.role === UserRole.RECRUITER ? "/recruiter" : "/dashboard/settings/notifications"),
     },
+    ...(user.role === UserRole.CANDIDATE
+      ? [{ label: "Google Calendar", href: "/dashboard/settings/integrations", icon: CalendarDays, active: pathname.startsWith("/dashboard/settings/integrations") }]
+      : []),
     ...(user.role === UserRole.CANDIDATE
       ? [{ label: "Gói dịch vụ", href: "/pricing", icon: Crown, active: pathname === "/pricing" }]
       : []),
@@ -128,6 +137,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+              <NotificationBell />
               {user.tier === UserTier.PRO ? (
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-800">
                   <Crown className="h-3.5 w-3.5" aria-hidden="true" /> Gói Pro

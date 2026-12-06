@@ -5,19 +5,72 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request
-from sqlalchemy import select
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import TELEGRAM_BOT_USERNAME, TELEGRAM_WEBHOOK_SECRET
 from app.core.redis_client import get_redis_client
 from app.core.security import get_current_user
 from app.database import get_db
-from app.models import JobApplication, JobStatus, User, UserRole
-from app.schemas import CandidateSettingsUpdate, TelegramLinkCodeOut, UserOut
+from app.models import JobApplication, JobStatus, Notification, User, UserRole
+from app.schemas import (
+    CandidateSettingsUpdate,
+    NotificationListOut,
+    NotificationOut,
+    TelegramLinkCodeOut,
+    UserOut,
+)
 from app.services.telegram_service import send_telegram_message
 
 router = APIRouter(prefix="/api/v1/notifications", tags=["Notifications"])
+
+
+@router.get("", response_model=NotificationListOut)
+async def list_notifications(
+    limit: int = Query(default=20, ge=1, le=100),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    rows = await db.scalars(
+        select(Notification).where(Notification.user_id == current_user.id)
+        .order_by(Notification.created_at.desc()).limit(limit)
+    )
+    unread_count = await db.scalar(
+        select(func.count(Notification.id)).where(
+            Notification.user_id == current_user.id, Notification.is_read.is_(False)
+        )
+    ) or 0
+    return NotificationListOut(
+        items=[NotificationOut.model_validate(item) for item in rows.all()], unread_count=unread_count
+    )
+
+
+@router.patch("/{notification_id}/read", response_model=NotificationOut)
+async def mark_notification_read(
+    notification_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    notification = await db.scalar(select(Notification).where(
+        Notification.id == notification_id, Notification.user_id == current_user.id
+    ))
+    if not notification:
+        raise HTTPException(status_code=404, detail="Notification not found.")
+    notification.is_read = True
+    await db.commit()
+    await db.refresh(notification)
+    return notification
+
+
+@router.patch("/read-all", status_code=204)
+async def mark_all_notifications_read(
+    db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)
+):
+    await db.execute(update(Notification).where(
+        Notification.user_id == current_user.id, Notification.is_read.is_(False)
+    ).values(is_read=True))
+    await db.commit()
 
 
 @router.post("/telegram/link-code", response_model=TelegramLinkCodeOut)
@@ -38,8 +91,8 @@ async def update_notification_settings(
     current_user: User = Depends(get_current_user),
 ):
     changes = body.model_dump(exclude_unset=True)
-    if "is_open_to_work" in changes and current_user.role != UserRole.CANDIDATE:
-        raise HTTPException(status_code=403, detail="Only candidate accounts can change Open to Work.")
+    if ({"is_open_to_work", "phone_number"} & changes.keys()) and current_user.role != UserRole.CANDIDATE:
+        raise HTTPException(status_code=403, detail="Only candidate accounts can change candidate profile settings.")
     for name, value in changes.items():
         setattr(current_user, name, value)
     await db.commit()

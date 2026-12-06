@@ -17,6 +17,7 @@ from app.database import engine, Base
 from app.routers import auth, jobs, analytics, attachments, payment, mock_interview
 from app.routers import ai as ai_router
 from app.routers import notifications, recruiter, telegram_bot
+from app.routers import admin, calendar, chat
 from app.core.redis_client import close_redis_client
 from app.services.telegram_service import run_interview_reminder_scheduler
 
@@ -97,6 +98,9 @@ app.include_router(mock_interview.router)
 app.include_router(notifications.router)
 app.include_router(recruiter.router)
 app.include_router(telegram_bot.router)
+app.include_router(chat.router)
+app.include_router(calendar.router)
+app.include_router(admin.router)
 
 # ── Prometheus Metrics (/metrics) ─────────────────────────────────────────────
 Instrumentator(

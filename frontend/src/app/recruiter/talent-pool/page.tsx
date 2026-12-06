@@ -3,16 +3,16 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { Loader2, Search, Send, ShieldCheck } from "lucide-react";
+import { Loader2, Search, Send, ShieldCheck, Unlock, CreditCard } from "lucide-react";
 import apiClient from "@/lib/api-client";
 import { useAuth } from "@/context/auth-context";
-import { UserRole, type CandidateProfile } from "@/lib/types";
+import { UserRole, type CandidateProfile, type ContactUnlock, type MoMoCreatePaymentResponse } from "@/lib/types";
 
 interface CandidateResponse { items: CandidateProfile[]; total: number }
 
 export default function TalentPoolPage() {
   const router = useRouter();
-  const { user, isLoading } = useAuth();
+  const { user, isLoading, refreshUser } = useAuth();
   const [search, setSearch] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [error, setError] = useState("");
@@ -21,6 +21,9 @@ export default function TalentPoolPage() {
   const [message, setMessage] = useState("");
   const [inviting, setInviting] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
+  const [unlocking, setUnlocking] = useState<string | null>(null);
+  const [buyingCredits, setBuyingCredits] = useState(false);
+  const [contacts, setContacts] = useState<Record<string, ContactUnlock>>({});
 
   useEffect(() => {
     if (!isLoading && !user) router.replace("/login");
@@ -55,11 +58,36 @@ export default function TalentPoolPage() {
     } finally { setInviting(null); }
   };
 
+  const unlockContact = async (candidate: CandidateProfile) => {
+    setUnlocking(candidate.candidate_id); setError(""); setNotice("");
+    try {
+      const response = await apiClient.post<ContactUnlock>(`/api/v1/recruiter/candidates/${candidate.candidate_id}/unlock-contact`);
+      setContacts((previous) => ({ ...previous, [candidate.candidate_id]: response.data }));
+      await refreshUser();
+      setNotice(`Contact unlocked. ${response.data.credits_remaining} credits left.`);
+    } catch (err: unknown) {
+      const apiError = err as { response?: { data?: { detail?: string } } };
+      setError(apiError.response?.data?.detail || "Could not unlock this candidate's contact details.");
+    } finally { setUnlocking(null); }
+  };
+
+  const buyCredits = async () => {
+    setBuyingCredits(true); setError("");
+    try {
+      const response = await apiClient.post<MoMoCreatePaymentResponse>("/api/v1/payment/momo/buy-credits");
+      window.location.href = response.data.pay_url;
+    } catch (err: unknown) {
+      const apiError = err as { response?: { data?: { detail?: string } } };
+      setError(apiError.response?.data?.detail || "Could not start the MoMo credit purchase.");
+      setBuyingCredits(false);
+    }
+  };
+
   if (isLoading || !user || user.role !== UserRole.RECRUITER) return <div className="flex h-72 items-center justify-center"><Loader2 className="animate-spin" /></div>;
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <header><div className="flex items-center gap-2 text-indigo-700"><ShieldCheck className="h-5 w-5" /><span className="text-xs font-bold uppercase tracking-widest">Recruiter portal</span></div><h1 className="mt-2 text-3xl font-bold">Talent Pool</h1><p className="mt-1 text-sm text-[var(--color-text-secondary)]">Tìm ứng viên đã bật Open to Work. Email và số điện thoại được giữ kín.</p></header>
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"><div><div className="flex items-center gap-2 text-indigo-700"><ShieldCheck className="h-5 w-5" /><span className="text-xs font-bold uppercase tracking-widest">Recruiter portal</span></div><h1 className="mt-2 text-3xl font-bold">Talent Pool</h1><p className="mt-1 text-sm text-[var(--color-text-secondary)]">Tìm ứng viên đã bật Open to Work. Mở khóa email hoặc số điện thoại tốn 1 credit.</p></div><div className="flex items-center gap-3 rounded-xl border border-[var(--color-border)] bg-white px-4 py-3"><div><p className="text-xs text-slate-500">Recruiter credits</p><p className="text-lg font-bold">{user.recruiter_credits}</p></div><button className="btn btn-primary text-xs" onClick={() => void buyCredits()} disabled={buyingCredits}>{buyingCredits ? <Loader2 className="h-4 w-4 animate-spin" /> : <CreditCard className="h-4 w-4" />}Buy 10 · 199,000₫</button></div></header>
       {(error || queryError) && <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-700">{error || "Không tải được danh sách ứng viên."}</div>}
       {notice && <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-700">{notice}</div>}
       <section className="card grid gap-3 md:grid-cols-2">
@@ -76,6 +104,7 @@ export default function TalentPoolPage() {
         <div className="flex items-start justify-between gap-3"><div><h2 className="font-semibold">{candidate.display_name}</h2><p className="mt-1 text-sm text-[var(--color-text-secondary)]">{candidate.headline || "Ứng viên sẵn sàng trao đổi cơ hội mới."}</p></div>{candidate.match_score != null && <span className="shrink-0 rounded-full bg-indigo-500/15 px-3 py-1 text-xs font-bold text-indigo-700">Độ phù hợp {candidate.match_score}%</span>}</div>
         <div className="flex flex-wrap gap-2">{candidate.skills.map((skill) => <span key={skill} className="rounded-full border border-[var(--color-border)] bg-[var(--color-surface-hover)] px-2.5 py-1 text-xs">{skill}</span>)}</div>
         {candidate.experience.length > 0 && <div><h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">Kinh nghiệm</h3><ul className="space-y-1 text-sm text-[var(--color-text-secondary)]">{candidate.experience.slice(0, 3).map((item, index) => <li key={index}><strong className="text-[var(--color-text-primary)]">{item.role}</strong>{item.company ? ` · ${item.company}` : ""}{item.dates ? ` · ${item.dates}` : ""}</li>)}</ul></div>}
+        {contacts[candidate.candidate_id] ? <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900"><p className="font-semibold">Contact details</p><p className="mt-1">Email: <a className="underline" href={`mailto:${contacts[candidate.candidate_id].email}`}>{contacts[candidate.candidate_id].email}</a></p>{contacts[candidate.candidate_id].phone_number && <p>Phone: <a className="underline" href={`tel:${contacts[candidate.candidate_id].phone_number}`}>{contacts[candidate.candidate_id].phone_number}</a></p>}</div> : <button className="btn btn-ghost w-full border border-[var(--color-border)]" disabled={unlocking === candidate.candidate_id} onClick={() => void unlockContact(candidate)}>{unlocking === candidate.candidate_id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Unlock className="h-4 w-4" />}Unlock contact · 1 credit</button>}
         <button className="btn btn-primary w-full" disabled={inviting === candidate.candidate_id} onClick={() => void invite(candidate)}>{inviting === candidate.candidate_id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}Gửi lời mời phỏng vấn</button>
       </article>)}</div> : <div className="card py-12 text-center text-sm text-[var(--color-text-secondary)]">Chưa có ứng viên phù hợp. Ứng viên cần bật Open to Work và thêm CV trước khi xuất hiện trong tìm kiếm.</div>}
     </div>

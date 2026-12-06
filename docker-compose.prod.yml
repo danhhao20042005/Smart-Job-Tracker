@@ -52,6 +52,7 @@ services:
       SECRET_KEY: ${SECRET_KEY:-SUPER_SECURE_PROD_JWT_SECRET_KEY_CHANGEME_32CHAR_MIN}
       ALGORITHM: HS256
       ACCESS_TOKEN_EXPIRE_MINUTES: 1440
+      ADMIN_EMAILS: ${ADMIN_EMAILS:-}
       SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_USER: ${SMTP_USER:-}
@@ -65,6 +66,19 @@ services:
       TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME:-}
       TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET:-}
       TELEGRAM_REMINDER_POLL_SECONDS: ${TELEGRAM_REMINDER_POLL_SECONDS:-300}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-http://localhost:8000/api/v1/calendar/google/callback}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost}
+      MOMO_PARTNER_CODE: ${MOMO_PARTNER_CODE:-MOMO}
+      MOMO_ACCESS_KEY: ${MOMO_ACCESS_KEY:-}
+      MOMO_SECRET_KEY: ${MOMO_SECRET_KEY:-}
+      MOMO_ENDPOINT: ${MOMO_ENDPOINT:-https://test-payment.momo.vn/v2/gateway/api/create}
+      MOMO_QUERY_ENDPOINT: ${MOMO_QUERY_ENDPOINT:-https://test-payment.momo.vn/v2/gateway/api/query}
+      MOMO_RETURN_URL: ${MOMO_RETURN_URL:-http://localhost/payment/result}
+      MOMO_NOTIFY_URL: ${MOMO_NOTIFY_URL:-http://localhost/api/v1/payment/momo/ipn}
+      PRO_PRICE_VND: ${PRO_PRICE_VND:-99000}
+      CREDIT_PACK_PRICE_VND: ${CREDIT_PACK_PRICE_VND:-199000}
       # ── Observability ────────────────────────────────────────────────────────
       SENTRY_DSN: ${SENTRY_DSN:-}
       ENABLE_METRICS: "true"           # Activates prometheus-fastapi-instrumentator

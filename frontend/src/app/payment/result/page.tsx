@@ -1,194 +1,72 @@
 "use client";
 
-import React, { useEffect, useState, Suspense } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import {
-  CheckCircle2,
-  XCircle,
-  Crown,
-  ArrowRight,
-  ShieldAlert,
-  Loader2,
-
-} from "lucide-react";
+import { ArrowRight, CheckCircle2, CircleDollarSign, Crown, Loader2, ShieldAlert, XCircle } from "lucide-react";
 import apiClient from "@/lib/api-client";
 import { useAuth } from "@/context/auth-context";
 
+type PaymentState = "loading" | "success" | "pending" | "failed";
+interface Confirmation { status: PaymentState; plan?: string; credits?: number; message?: string }
+
 function PaymentResultContent() {
-  const searchParams = useSearchParams();
+  const params = useSearchParams();
   const { refreshUser } = useAuth();
-
-  const orderId = searchParams.get("orderId") || searchParams.get("order_id") || "";
-  const resultCode = searchParams.get("resultCode");
-  const rawMessage = searchParams.get("message") || "";
-
-  const [loading, setLoading] = useState(true);
-  const [success, setSuccess] = useState<boolean | null>(null);
-  const [message, setMessage] = useState<string>("");
+  const orderId = params.get("orderId") || params.get("order_id") || "";
+  const resultCode = params.get("resultCode");
+  const rawMessage = params.get("message") || "";
+  const [state, setState] = useState<PaymentState>("loading");
+  const [plan, setPlan] = useState("");
+  const [credits, setCredits] = useState<number | null>(null);
+  const [message, setMessage] = useState("");
+  const creditPurchase = plan === "CREDIT_PACK_10";
 
   useEffect(() => {
+    let active = true;
     async function confirmPayment() {
-      // MoMo standard: resultCode 0 or empty is success
-      const isMoMoSuccess = resultCode === "0" || resultCode === null;
-
       if (!orderId) {
-        setSuccess(false);
-        setMessage("Không tìm thấy mã đơn hàng giao dịch.");
-        setLoading(false);
-        return;
+        setState("failed"); setMessage("Could not find the payment order."); return;
       }
-
       try {
-        const res = await apiClient.post("/api/v1/payment/momo/confirm-return", null, {
-          params: {
-            order_id: orderId,
-            result_code: isMoMoSuccess ? 0 : 1,
-          },
+        const response = await apiClient.post<Confirmation>("/api/v1/payment/momo/confirm-return", null, {
+          params: { order_id: orderId, result_code: resultCode === null ? 0 : Number(resultCode) },
         });
-        if (res.data.status === "success") {
-          setSuccess(true);
-          setMessage("Tài khoản của bạn đã được nâng cấp lên gói PRO thành công!");
-          await refreshUser();
-        } else {
-          setSuccess(false);
-          setMessage(res.data.message || "Giao dịch qua Ví MoMo không thành công.");
-        }
+        if (!active) return;
+        setState(response.data.status);
+        setPlan(response.data.plan || "");
+        setCredits(response.data.credits ?? null);
+        setMessage(response.data.message || "");
+        if (response.data.status === "success") await refreshUser();
       } catch {
-        // Even if error, if resultCode was 0, grant success visual
-        if (isMoMoSuccess) {
-          setSuccess(true);
-          setMessage("Giao dịch MoMo hoàn tất! Chào mừng bạn đến với gói PRO.");
-          await refreshUser();
-        } else {
-          setSuccess(false);
-          setMessage("Không thể xác minh trạng thái đơn hàng.");
+        if (active) {
+          setState("failed");
+          setMessage(rawMessage || "Could not verify this payment with MoMo.");
         }
-      } finally {
-        setLoading(false);
       }
     }
+    void confirmPayment();
+    return () => { active = false; };
+  }, [orderId, resultCode, rawMessage, refreshUser]);
 
-    confirmPayment();
-  }, [orderId, resultCode, refreshUser]);
+  if (state === "loading") return <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 p-4 text-slate-700"><Loader2 className="mb-4 h-10 w-10 animate-spin text-indigo-600" /><p className="font-medium">Checking payment status with MoMo…</p></div>;
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4">
-        <Loader2 className="w-10 h-10 text-pink-500 animate-spin mb-4" />
-        <p className="text-slate-700 font-medium">Đang xác thực giao dịch với Ví MoMo...</p>
-      </div>
-    );
-  }
-
-  return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex items-center justify-center p-4 relative overflow-hidden">
-      {/* Glow */}
-
-      <div className="max-w-md w-full bg-white border border-slate-200 rounded-xl p-8 text-center relative z-10 shadow-sm">
-        {success ? (
-          <>
-            <div className="w-20 h-20 mx-auto rounded-full bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center mb-6 text-emerald-700">
-              <CheckCircle2 className="w-10 h-10" />
-            </div>
-
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-pink-500/10 border border-pink-500/20 text-pink-700 text-xs font-bold uppercase tracking-wider mb-3">
-              <Crown className="w-3.5 h-3.5" />
-              Thành viên PRO
-            </div>
-
-            <h1 className="text-2xl font-extrabold text-slate-900 mb-2">
-              Thanh toán thành công!
-            </h1>
-
-            <p className="text-slate-700 text-sm mb-6">
-              {message || "Chúc mừng bạn đã sở hữu gói PRO Smart Job Tracker."}
-            </p>
-
-            <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-left text-xs text-slate-600 space-y-2 mb-8">
-              <div className="flex justify-between">
-                <span>Mã đơn hàng:</span>
-                <span className="font-mono text-slate-800 font-semibold">{orderId}</span>
-              </div>
-              <div className="flex justify-between">
-                <span>Số tiền thanh toán:</span>
-                <span className="font-semibold text-pink-700">99.000 VNĐ</span>
-              </div>
-              <div className="flex justify-between">
-                <span>Phương thức:</span>
-                <span className="text-slate-800">Ví điện tử MoMo</span>
-              </div>
-              <div className="flex justify-between">
-                <span>Hạn mức AI:</span>
-                <span className="font-bold text-emerald-700">Không giới hạn</span>
-              </div>
-            </div>
-
-            <div className="space-y-3">
-              <Link
-                href="/dashboard/jobs"
-                className="w-full py-3.5 px-4 rounded-xl font-bold text-white bg-blue-700 hover:bg-blue-800 hover:opacity-95  transition-all flex items-center justify-center gap-2 text-sm"
-              >
-
-                <span>Trải nghiệm AI Mock Interview ngay</span>
-                <ArrowRight className="w-4 h-4 ml-1" />
-              </Link>
-
-              <Link
-                href="/dashboard"
-                className="w-full py-3 px-4 rounded-xl font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-all block text-sm"
-              >
-                Về bảng điều khiển Dashboard
-              </Link>
-            </div>
-          </>
-        ) : (
-          <>
-            <div className="w-20 h-20 mx-auto rounded-full bg-rose-500/15 border border-rose-500/30 flex items-center justify-center mb-6 text-rose-700">
-              <XCircle className="w-10 h-10" />
-            </div>
-
-            <h1 className="text-2xl font-extrabold text-slate-900 mb-2">
-              Thanh toán không thành công
-            </h1>
-
-            <p className="text-slate-700 text-sm mb-6">
-              {message || rawMessage || "Giao dịch đã bị hủy hoặc có lỗi xảy ra trong quá trình thanh toán."}
-            </p>
-
-            <div className="space-y-3">
-              <Link
-                href="/pricing"
-                className="w-full py-3.5 px-4 rounded-xl font-bold text-slate-900 bg-slate-100 hover:bg-slate-200 text-slate-900 transition-colors flex items-center justify-center gap-2 text-sm"
-              >
-                <ShieldAlert className="w-4 h-4" />
-                <span>Thử lại với Ví MoMo</span>
-              </Link>
-
-              <Link
-                href="/dashboard"
-                className="w-full py-3 px-4 rounded-xl font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-all block text-sm"
-              >
-                Quay lại Dashboard
-              </Link>
-            </div>
-          </>
-        )}
-      </div>
-    </div>
-  );
+  return <div className="flex min-h-screen items-center justify-center bg-slate-50 p-4 text-slate-900"><div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+    {state === "success" ? <>
+      <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-emerald-50 text-emerald-700">{creditPurchase ? <CircleDollarSign className="h-9 w-9" /> : <CheckCircle2 className="h-9 w-9" />}</div>
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-700">{creditPurchase ? "Recruiter credits" : <><Crown className="h-3.5 w-3.5" />PRO membership</>}</span>
+      <h1 className="mt-3 text-2xl font-extrabold">Payment confirmed</h1>
+      <p className="mt-2 text-sm text-slate-600">{creditPurchase ? `10 credits have been added${credits !== null ? ` · ${credits} available` : ""}.` : "Your account is now on the PRO plan."}</p>
+      <div className="my-6 space-y-2 rounded-xl bg-slate-50 p-4 text-left text-xs text-slate-600"><div className="flex justify-between gap-3"><span>Order</span><span className="break-all font-mono text-slate-800">{orderId}</span></div><div className="flex justify-between"><span>Amount</span><span className="font-semibold text-slate-800">{creditPurchase ? "199,000 VND" : "99,000 VND"}</span></div><p>{message}</p></div>
+      <Link href={creditPurchase ? "/recruiter/talent-pool" : "/dashboard/jobs"} className="btn btn-primary w-full">{creditPurchase ? "Return to Talent Pool" : "Continue to dashboard"}<ArrowRight className="h-4 w-4" /></Link>
+    </> : state === "pending" ? <>
+      <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-amber-50 text-amber-700"><ShieldAlert className="h-9 w-9" /></div><h1 className="text-2xl font-extrabold">Payment is processing</h1><p className="mt-2 text-sm text-slate-600">{message || "MoMo has not confirmed this payment yet. Your account will update after confirmation."}</p><p className="mt-4 break-all rounded-lg bg-slate-50 p-3 font-mono text-xs text-slate-700">{orderId}</p><Link href="/dashboard" className="btn btn-ghost mt-5 w-full">Back to dashboard</Link>
+    </> : <>
+      <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-rose-50 text-rose-700"><XCircle className="h-9 w-9" /></div><h1 className="text-2xl font-extrabold">Payment not completed</h1><p className="mt-2 text-sm text-slate-600">{message || rawMessage || "The transaction was canceled or could not be verified."}</p><Link href="/dashboard" className="btn btn-ghost mt-6 w-full">Back to dashboard</Link>
+    </>}
+  </div></div>;
 }
 
 export default function PaymentResultPage() {
-  return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen bg-slate-50 flex items-center justify-center text-slate-600">
-          Đang tải kết quả thanh toán...
-        </div>
-      }
-    >
-      <PaymentResultContent />
-    </Suspense>
-  );
+  return <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-slate-50 text-slate-600"><Loader2 className="h-6 w-6 animate-spin" /></div>}><PaymentResultContent /></Suspense>;
 }

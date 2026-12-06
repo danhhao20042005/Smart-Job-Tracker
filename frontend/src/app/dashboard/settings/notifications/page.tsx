@@ -16,6 +16,8 @@ export default function NotificationSettingsPage() {
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [phoneDraft, setPhoneDraft] = useState<string | null>(null);
+  const phoneNumber = phoneDraft ?? user?.phone_number ?? "";
 
   const updateSetting = async (setting: "is_open_to_work" | "telegram_notifications_enabled", value: boolean) => {
     setSaving(true); setError(""); setNotice("");
@@ -26,6 +28,19 @@ export default function NotificationSettingsPage() {
     } catch (err: unknown) {
       const apiError = err as { response?: { data?: { detail?: string } } };
       setError(apiError.response?.data?.detail || "Không thể cập nhật cài đặt.");
+    } finally { setSaving(false); }
+  };
+
+  const savePhoneNumber = async () => {
+    setSaving(true); setError(""); setNotice("");
+    try {
+      await apiClient.patch("/api/v1/notifications/settings", { phone_number: phoneNumber.trim() || null });
+      await refreshUser();
+      setPhoneDraft(null);
+      setNotice("Đã lưu số điện thoại vào hồ sơ riêng tư.");
+    } catch (err: unknown) {
+      const apiError = err as { response?: { data?: { detail?: string } } };
+      setError(apiError.response?.data?.detail || "Không thể lưu số điện thoại.");
     } finally { setSaving(false); }
   };
 
@@ -56,9 +71,12 @@ export default function NotificationSettingsPage() {
       {error && <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-700">{error}</div>}
       {notice && <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-700">{notice}</div>}
 
-      {user.role === UserRole.CANDIDATE && <section className="card flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      {user.role === UserRole.CANDIDATE && <section className="card space-y-4">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex gap-3"><div className="mt-1 rounded-lg bg-emerald-500/10 p-2 text-emerald-700"><Briefcase className="h-5 w-5" /></div><div><h2 className="font-semibold">Sẵn sàng nhận cơ hội</h2><p className="mt-1 max-w-xl text-sm text-[var(--color-text-secondary)]">Bật Open to Work để recruiter tìm thấy hồ sơ ẩn danh, kỹ năng và kinh nghiệm của bạn. Email và số điện thoại không được chia sẻ.</p></div></div>
         <button disabled={saving} onClick={() => updateSetting("is_open_to_work", !user.is_open_to_work)} aria-pressed={user.is_open_to_work} className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold ${user.is_open_to_work ? "bg-emerald-600 text-white" : "bg-slate-200 text-slate-800"}`}>{user.is_open_to_work ? "Đang bật" : "Đang tắt"}</button>
+        </div>
+        <div className="flex flex-col gap-2 border-t border-[var(--color-border)] pt-4 sm:flex-row sm:items-end"><label className="flex-1 text-xs text-[var(--color-text-secondary)]">Số điện thoại riêng tư<input className="input mt-1 w-full" type="tel" maxLength={40} value={phoneNumber} onChange={(event) => setPhoneDraft(event.target.value)} placeholder="+84…" /></label><button type="button" className="btn btn-ghost border border-[var(--color-border)]" onClick={() => void savePhoneNumber()} disabled={saving}>Lưu số điện thoại</button></div>
       </section>}
 
       <section className="card space-y-4">

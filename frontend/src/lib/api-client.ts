@@ -1,7 +1,12 @@
 import axios from "axios";
 
+const configuredApiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+// API routes already include `/api/v1`; when deployments set `/api` as the
+// public base, remove that duplicate path segment before joining the request.
+const apiBaseURL = configuredApiUrl.replace(/\/api\/?$/, "") || undefined;
+
 const apiClient = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000",
+  baseURL: apiBaseURL,
   headers: {
     "Content-Type": "application/json",
   },
