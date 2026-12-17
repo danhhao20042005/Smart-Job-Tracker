@@ -11,11 +11,12 @@ import uuid
 from pathlib import Path
 from typing import List
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 
 from app.core.config import UPLOAD_DIR
+from app.core.limiter import limiter
 from app.core.quota import require_ai_quota
 from app.core.security import get_current_user
 from app.database import get_db
@@ -116,7 +117,9 @@ async def _get_job_and_cv_text(
     response_model=AIMatchScoreResponse,
     summary="Phân tích độ phù hợp của CV với mô tả công việc (Gemini AI)",
 )
+@limiter.limit("20/minute")
 async def get_match_score(
+    request: Request,
     job_id: int,
     body: AIMatchScoreRequest,
     db: AsyncSession = Depends(get_db),
@@ -145,7 +148,9 @@ async def get_match_score(
     response_model=AICoverLetterResponse,
     summary="Tạo Cover Letter bằng AI dựa trên CV và thông tin công việc",
 )
+@limiter.limit("20/minute")
 async def get_cover_letter(
+    request: Request,
     job_id: int,
     body: AICoverLetterRequest,
     db: AsyncSession = Depends(get_db),
@@ -183,7 +188,9 @@ async def get_cover_letter(
     status_code=status.HTTP_201_CREATED,
     summary="Create an ATS-tailored resume for a saved job",
 )
+@limiter.limit("20/minute")
 async def create_tailored_resume(
+    request: Request,
     job_id: int,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_ai_quota),

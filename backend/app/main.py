@@ -4,21 +4,24 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 import sentry_sdk
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from prometheus_fastapi_instrumentator import Instrumentator
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import ALLOWED_ORIGINS, UPLOAD_DIR, SENTRY_DSN, TELEGRAM_BOT_TOKEN
 from app.core.limiter import limiter
-from app.database import engine, Base
+from app.database import engine, Base, get_db
 from app.routers import auth, jobs, analytics, attachments, payment, mock_interview
 from app.routers import ai as ai_router
 from app.routers import notifications, recruiter, telegram_bot
 from app.routers import admin, calendar, chat
-from app.core.redis_client import close_redis_client
+from app.core.redis_client import close_redis_client, get_redis_client
 from app.services.telegram_service import run_interview_reminder_scheduler
 
 # ── Sentry Initialisation ─────────────────────────────────────────────────────
@@ -74,13 +77,14 @@ app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 # ── CORS ──────────────────────────────────────────────────────────────────────
+_IS_PRODUCTION = os.getenv("ENVIRONMENT", "development").lower() == "production"
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
-    allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:[0-9]+)?$",
+    allow_origin_regex=None if _IS_PRODUCTION else r"^https?://(localhost|127\.0\.0\.1)(:[0-9]+)?$",
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-Requested-With"],
 )
 
 # ── Static files: serve uploaded CV/docs ──────────────────────────────────────
@@ -115,3 +119,34 @@ Instrumentator(
 @app.get("/", tags=["Health"])
 def health_check():
     return {"status": "ok", "message": "Smart Job Tracker API is running", "version": "2.0.0"}
+
+
+@app.get("/api/v1/health", tags=["Health"])
+async def deep_health_check(db: AsyncSession = Depends(get_db)):
+    """Deep health check verifying live PostgreSQL (SELECT 1) and Redis (PING) connectivity."""
+    checks = {"database": "ok", "redis": "ok"}
+    is_healthy = True
+
+    try:
+        await db.execute(text("SELECT 1"))
+    except Exception as exc:
+        is_healthy = False
+        checks["database"] = f"error: {type(exc).__name__}"
+
+    try:
+        redis_client = get_redis_client()
+        pong = await redis_client.ping()
+        if not pong:
+            is_healthy = False
+            checks["redis"] = "error: ping returned falsy"
+    except Exception as exc:
+        is_healthy = False
+        checks["redis"] = f"error: {type(exc).__name__}"
+
+    payload = {
+        "status": "ok" if is_healthy else "degraded",
+        "version": "2.0.0",
+        "checks": checks,
+    }
+    status_code = status.HTTP_200_OK if is_healthy else status.HTTP_503_SERVICE_UNAVAILABLE
+    return JSONResponse(status_code=status_code, content=payload)

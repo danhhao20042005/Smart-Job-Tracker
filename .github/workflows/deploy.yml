@@ -47,14 +47,14 @@ jobs:
             --extend-ignore=E203,W503 \
             --exclude=__pycache__,.venv,venv,alembic
 
-      - name: Run backend tests
+      - name: Run backend tests with coverage
         working-directory: backend
         env:
           GEMINI_API_KEY: ""          # Intentionally empty; tests mock the API
           SENTRY_DSN: ""
           SECRET_KEY: "ci-test-secret-key-32-characters!"
           TESTING: "1"
-        run: pytest tests/ -v --tb=short
+        run: pytest tests/ --cov=app/routers --cov-report=term-missing -v --tb=short
 
       # ── Node (Frontend) ──────────────────────────────────────────────────────
       - name: Set up Node.js 20
@@ -79,6 +79,20 @@ jobs:
       - name: Run frontend unit tests
         working-directory: frontend
         run: npm test -- --ci --passWithNoTests
+
+      - name: Build frontend for E2E tests
+        working-directory: frontend
+        env:
+          NEXT_PUBLIC_API_URL: http://127.0.0.1:8000
+        run: npm run build
+
+      - name: Install Playwright Chromium
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Playwright E2E tests
+        working-directory: frontend
+        run: npm run test:e2e
 
 # ──────────────────────────────────────────────────────────────────────────────
 # JOB 2 – Docker Build & Push (only on main branch push)

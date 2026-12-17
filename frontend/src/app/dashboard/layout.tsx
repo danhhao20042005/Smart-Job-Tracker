@@ -3,6 +3,7 @@
 import { Suspense, useEffect } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import { useAuth } from "@/context/auth-context";
 import {
   Briefcase,
@@ -80,8 +81,14 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
     <div className="flex min-w-0 items-center gap-3">
       <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-100 text-slate-600">
         {user.avatar_url ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={user.avatar_url} alt={user.full_name} className="h-full w-full object-cover" />
+          <Image
+            src={user.avatar_url}
+            alt={user.full_name}
+            width={36}
+            height={36}
+            unoptimized
+            className="h-full w-full object-cover"
+          />
         ) : (
           <User className="h-4 w-4" aria-hidden="true" />
         )}
