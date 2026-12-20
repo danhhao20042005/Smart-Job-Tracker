@@ -1,35 +1,51 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useAuth } from "@/context/auth-context";
+import { useLanguage } from "@/context/language-context";
+import { LanguageSwitcher } from "@/components/language-switcher";
 import { Briefcase, User, Mail, Lock, Loader2, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { UserRole } from "@/lib/types";
 
-const registerSchema = z
-  .object({
-    full_name: z.string().min(2, "Tên tối thiểu 2 ký tự"),
-    email: z.string().email("Email không hợp lệ"),
-    password: z.string().min(6, "Mật khẩu tối thiểu 6 ký tự").max(72),
-    role: z.enum([UserRole.CANDIDATE, UserRole.RECRUITER]),
-    confirmPassword: z.string(),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: "Mật khẩu xác nhận không khớp",
-    path: ["confirmPassword"],
-  });
-
-type RegisterForm = z.infer<typeof registerSchema>;
+interface RegisterForm {
+  full_name: string;
+  email: string;
+  password: string;
+  role: UserRole.CANDIDATE | UserRole.RECRUITER;
+  confirmPassword: string;
+}
 
 export default function RegisterPage() {
   const router = useRouter();
   const { register: authRegister } = useAuth();
+  const { pick } = useLanguage();
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const registerSchema = useMemo(
+    () =>
+      z
+        .object({
+          full_name: z.string().min(2, pick("Tên tối thiểu 2 ký tự", "Name must be at least 2 characters")),
+          email: z.string().email(pick("Email không hợp lệ", "Invalid email address")),
+          password: z
+            .string()
+            .min(6, pick("Mật khẩu tối thiểu 6 ký tự", "Password must be at least 6 characters"))
+            .max(72),
+          role: z.enum([UserRole.CANDIDATE, UserRole.RECRUITER]),
+          confirmPassword: z.string(),
+        })
+        .refine((data) => data.password === data.confirmPassword, {
+          message: pick("Mật khẩu xác nhận không khớp", "Passwords do not match"),
+          path: ["confirmPassword"],
+        }),
+    [pick]
+  );
 
   const {
     register,
@@ -37,6 +53,7 @@ export default function RegisterPage() {
     formState: { errors },
   } = useForm<RegisterForm>({
     resolver: zodResolver(registerSchema),
+    defaultValues: { role: UserRole.CANDIDATE },
   });
 
   const onSubmit = async (data: RegisterForm) => {
@@ -47,25 +64,29 @@ export default function RegisterPage() {
       router.push(data.role === UserRole.RECRUITER ? "/recruiter/talent-pool" : "/dashboard");
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { detail?: string } } };
-      setError(axiosErr.response?.data?.detail || "Đăng ký thất bại");
+      setError(axiosErr.response?.data?.detail || pick("Đăng ký thất bại", "Registration failed"));
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-4 py-8">
+    <div className="relative flex min-h-screen items-center justify-center px-4 py-8">
+      <div className="absolute right-4 top-4 sm:right-6 sm:top-6">
+        <LanguageSwitcher />
+      </div>
+
       <div className="w-full max-w-md">
         {/* Logo */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 mb-4">
+          <Link href="/" className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 mb-4">
             <Briefcase className="w-7 h-7 text-indigo-700" />
-          </div>
+          </Link>
           <h1 className="text-2xl font-bold text-[var(--color-text-primary)]">
-            Tạo tài khoản
+            {pick("Tạo tài khoản", "Create an account")}
           </h1>
           <p className="text-[var(--color-text-secondary)] mt-1">
-            Bắt đầu theo dõi hành trình ứng tuyển
+            {pick("Bắt đầu theo dõi hành trình ứng tuyển", "Start tracking your career journey")}
           </p>
         </div>
 
@@ -80,14 +101,14 @@ export default function RegisterPage() {
 
             <div>
               <label className="block text-sm font-medium text-[var(--color-text-secondary)] mb-1.5">
-                Họ và tên
+                {pick("Họ và tên", "Full name")}
               </label>
               <div className="relative">
                 <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--color-text-muted)]" />
                 <input
                   {...register("full_name")}
                   type="text"
-                  placeholder="Nguyễn Văn A"
+                  placeholder={pick("Nguyễn Văn A", "Jane Doe")}
                   className={`input pl-10 ${errors.full_name ? "input-error" : ""}`}
                 />
               </div>
@@ -100,11 +121,11 @@ export default function RegisterPage() {
 
             <div>
               <label className="block text-sm font-medium text-[var(--color-text-secondary)] mb-1.5">
-                Tôi tham gia với vai trò
+                {pick("Tôi tham gia với vai trò", "I am joining as")}
               </label>
               <select {...register("role")} className="input w-full">
-                <option value={UserRole.CANDIDATE}>Ứng viên</option>
-                <option value={UserRole.RECRUITER}>Nhà tuyển dụng</option>
+                <option value={UserRole.CANDIDATE}>{pick("Ứng viên", "Candidate")}</option>
+                <option value={UserRole.RECRUITER}>{pick("Nhà tuyển dụng", "Recruiter")}</option>
               </select>
             </div>
 
@@ -130,7 +151,7 @@ export default function RegisterPage() {
 
             <div>
               <label className="block text-sm font-medium text-[var(--color-text-secondary)] mb-1.5">
-                Mật khẩu
+                {pick("Mật khẩu", "Password")}
               </label>
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--color-text-muted)]" />
@@ -150,7 +171,7 @@ export default function RegisterPage() {
 
             <div>
               <label className="block text-sm font-medium text-[var(--color-text-secondary)] mb-1.5">
-                Xác nhận mật khẩu
+                {pick("Xác nhận mật khẩu", "Confirm password")}
               </label>
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--color-text-muted)]" />
@@ -177,7 +198,7 @@ export default function RegisterPage() {
                 <Loader2 className="w-4 h-4 animate-spin" />
               ) : (
                 <>
-                  Đăng ký
+                  {pick("Đăng ký", "Sign up")}
                   <ArrowRight className="w-4 h-4" />
                 </>
               )}
@@ -185,12 +206,12 @@ export default function RegisterPage() {
           </form>
 
           <div className="mt-6 text-center text-sm text-[var(--color-text-secondary)]">
-            Đã có tài khoản?{" "}
+            {pick("Đã có tài khoản?", "Already have an account?")}{" "}
             <Link
               href="/login"
               className="text-indigo-700 hover:text-indigo-700 font-medium transition-colors"
             >
-              Đăng nhập
+              {pick("Đăng nhập", "Sign in")}
             </Link>
           </div>
         </div>

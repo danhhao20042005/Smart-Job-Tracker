@@ -12,6 +12,7 @@ import {
   YAxis,
   CartesianGrid,
 } from "recharts";
+import { useLanguage } from "@/context/language-context";
 
 export interface ChartStatusItem {
   name: string;
@@ -31,15 +32,17 @@ export default function DashboardCharts({
   totalApplications,
   mounted,
 }: DashboardChartsProps) {
+  const { pick } = useLanguage();
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
       {/* Doughnut / Pie Chart */}
       <div className="card lg:col-span-1 flex flex-col">
         <h2 className="text-base font-semibold mb-1 text-[var(--color-text-primary)]">
-          Phân bố trạng thái
+          {pick("Phân bố trạng thái", "Status Distribution")}
         </h2>
         <p className="text-xs text-[var(--color-text-muted)] mb-4">
-          Tỷ lệ đơn theo từng chặng tuyển dụng
+          {pick("Tỷ lệ đơn theo từng chặng tuyển dụng", "Applications by hiring stage")}
         </p>
 
         <div className="h-64 w-full flex items-center justify-center">
@@ -73,7 +76,9 @@ export default function DashboardCharts({
               </PieChart>
             </ResponsiveContainer>
           ) : (
-            <p className="text-xs text-[var(--color-text-muted)]">Chưa có dữ liệu thống kê</p>
+            <p className="text-xs text-[var(--color-text-muted)]">
+              {pick("Chưa có dữ liệu thống kê", "No statistics available yet")}
+            </p>
           )}
         </div>
 
@@ -99,10 +104,10 @@ export default function DashboardCharts({
       {/* Bar Chart */}
       <div className="card lg:col-span-2 flex flex-col">
         <h2 className="text-base font-semibold mb-1 text-[var(--color-text-primary)]">
-          Chi tiết số lượng ứng tuyển
+          {pick("Chi tiết số lượng ứng tuyển", "Applications Breakdown")}
         </h2>
         <p className="text-xs text-[var(--color-text-muted)] mb-4">
-          Biểu đồ cột trực quan theo từng tiến trình
+          {pick("Biểu đồ cột trực quan theo từng tiến trình", "Visual breakdown across stages")}
         </p>
 
         <div className="h-72 w-full">
@@ -139,7 +144,7 @@ export default function DashboardCharts({
                   }}
                   cursor={{ fill: "rgba(255, 255, 255, 0.03)" }}
                 />
-                <Bar dataKey="count" radius={[6, 6, 0, 0]}>
+                <Bar dataKey="count" name={pick("Số lượng", "Count")} radius={[6, 6, 0, 0]}>
                   {statusData.map((entry) => (
                     <Cell key={entry.key} fill={entry.fill} />
                   ))}
@@ -148,7 +153,7 @@ export default function DashboardCharts({
             </ResponsiveContainer>
           ) : (
             <div className="h-full flex items-center justify-center text-xs text-[var(--color-text-muted)]">
-              Chưa có dữ liệu ứng tuyển
+              {pick("Chưa có dữ liệu ứng tuyển", "No application data yet")}
             </div>
           )}
         </div>

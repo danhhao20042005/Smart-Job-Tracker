@@ -7,6 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import apiClient from "@/lib/api-client";
 import type { AnalyticsOverviewResponse } from "@/lib/types";
 import { getStatusColor, getStatusLabel, formatDate } from "@/lib/utils";
+import { useLanguage } from "@/context/language-context";
 import {
   Briefcase,
   Users,
@@ -19,6 +20,7 @@ import {
   Building,
   Clock,
 } from "lucide-react";
+
 const DashboardCharts = dynamic(() => import("@/components/dashboard-charts"), {
   ssr: false,
   loading: () => (
@@ -42,6 +44,7 @@ const emptySubscribe = () => () => {};
 export default function DashboardOverviewPage() {
   const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
   const [now] = useState(() => Date.now());
+  const { locale, pick } = useLanguage();
 
   const { data, isLoading, error } = useQuery<AnalyticsOverviewResponse>({
     queryKey: ["analytics-overview"],
@@ -57,7 +60,7 @@ export default function DashboardOverviewPage() {
     return (
       <div className="h-96 flex flex-col items-center justify-center gap-3 text-[var(--color-text-secondary)]">
         <Loader2 className="w-8 h-8 animate-spin text-indigo-500" />
-        <p className="text-sm">Đang nạp dữ liệu thống kê...</p>
+        <p className="text-sm">{pick("Đang nạp dữ liệu thống kê...", "Loading analytics...")}</p>
       </div>
     );
   }
@@ -65,9 +68,11 @@ export default function DashboardOverviewPage() {
   if (error || !data) {
     return (
       <div className="card text-center py-12">
-        <p className="text-rose-700 mb-2 font-medium">Không thể tải dữ liệu phân tích</p>
+        <p className="text-rose-700 mb-2 font-medium">
+          {pick("Không thể tải dữ liệu phân tích", "Unable to load analytics data")}
+        </p>
         <p className="text-xs text-[var(--color-text-muted)]">
-          Vui lòng kiểm tra lại kết nối với API backend.
+          {pick("Vui lòng kiểm tra lại kết nối với máy chủ API.", "Please check your connection to the API server.")}
         </p>
       </div>
     );
@@ -75,7 +80,7 @@ export default function DashboardOverviewPage() {
 
   const statusData = Object.entries(data.status_counts || {}).map(
     ([statusKey, count]) => ({
-      name: getStatusLabel(statusKey),
+      name: getStatusLabel(statusKey, locale),
       key: statusKey,
       count: count,
       fill: STATUS_COLORS[statusKey] || "#8b5cf6",
@@ -88,45 +93,46 @@ export default function DashboardOverviewPage() {
     if (diff <= 0) return null;
     const hours = Math.floor(diff / (1000 * 60 * 60));
     if (hours < 24) return `${hours}h`;
-    return `${Math.floor(hours / 24)} ngày`;
+    const days = Math.floor(hours / 24);
+    return pick(`${days} ngày`, `${days}d`);
   }
 
   const statCards = [
     {
-      title: "Tổng số đơn",
+      title: pick("Tổng số đơn", "Total Applications"),
       value: data.total_applications,
       icon: Briefcase,
       borderClass: "stat-card-indigo",
       iconColor: "text-indigo-700",
       bgColor: "bg-indigo-500/10",
-      description: "Tổng hồ sơ đã tạo",
+      description: pick("Tổng hồ sơ đã tạo", "Total profiles tracked"),
     },
     {
-      title: "Đang phỏng vấn",
+      title: pick("Đang phỏng vấn", "Interviewing"),
       value: data.status_counts?.INTERVIEWING || 0,
       icon: Users,
       borderClass: "stat-card-amber",
       iconColor: "text-amber-700",
       bgColor: "bg-amber-500/10",
-      description: "Cơ hội đang trao đổi",
+      description: pick("Cơ hội đang trao đổi", "Active interview rounds"),
     },
     {
-      title: "Nhận Offer",
+      title: pick("Nhận Offer", "Offers Received"),
       value: data.status_counts?.OFFERED || 0,
       icon: Award,
       borderClass: "stat-card-emerald",
       iconColor: "text-emerald-700",
       bgColor: "bg-emerald-500/10",
-      description: "Thành công đạt mục tiêu",
+      description: pick("Thành công đạt mục tiêu", "Goals achieved"),
     },
     {
-      title: "Tỷ lệ vào phỏng vấn",
+      title: pick("Tỷ lệ vào phỏng vấn", "Interview Rate"),
       value: `${(data.interview_rate * 100).toFixed(1)}%`,
       icon: TrendingUp,
       borderClass: "stat-card-violet",
       iconColor: "text-violet-700",
       bgColor: "bg-violet-500/10",
-      description: "Tỷ lệ chuyển đổi hồ sơ",
+      description: pick("Tỷ lệ chuyển đổi hồ sơ", "Application conversion rate"),
     },
   ];
 
@@ -136,10 +142,13 @@ export default function DashboardOverviewPage() {
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)]">
-            Tổng quan chiến dịch tìm việc
+            {pick("Tổng quan chiến dịch tìm việc", "Job Search Overview")}
           </h1>
           <p className="text-sm text-[var(--color-text-secondary)] mt-1">
-            Theo dõi hiệu suất ứng tuyển, trạng thái vòng phỏng vấn và phản hồi tuyển dụng.
+            {pick(
+              "Theo dõi hiệu suất ứng tuyển, trạng thái vòng phỏng vấn và phản hồi tuyển dụng.",
+              "Monitor application performance, interview stages, and recruiter responses."
+            )}
           </p>
         </div>
 
@@ -148,7 +157,7 @@ export default function DashboardOverviewPage() {
           className="btn btn-primary self-start md:self-auto"
         >
           <Plus className="w-4 h-4" />
-          Thêm đơn ứng tuyển
+          {pick("Thêm đơn ứng tuyển", "Add application")}
         </Link>
       </div>
 
@@ -197,10 +206,10 @@ export default function DashboardOverviewPage() {
         <div className="flex items-center justify-between mb-5">
           <div>
             <h2 className="text-base font-semibold text-[var(--color-text-primary)]">
-              Đơn ứng tuyển gần đây
+              {pick("Đơn ứng tuyển gần đây", "Recent Applications")}
             </h2>
             <p className="text-xs text-[var(--color-text-muted)] mt-0.5">
-              5 hồ sơ được cập nhật mới nhất
+              {pick("5 hồ sơ được cập nhật mới nhất", "5 most recently updated applications")}
             </p>
           </div>
 
@@ -208,7 +217,7 @@ export default function DashboardOverviewPage() {
             href="/dashboard/jobs"
             className="text-xs font-medium text-indigo-700 hover:text-indigo-700 flex items-center gap-1 transition-colors"
           >
-            Xem tất cả
+            {pick("Xem tất cả", "View all")}
             <ArrowUpRight className="w-3.5 h-3.5" />
           </Link>
         </div>
@@ -218,11 +227,11 @@ export default function DashboardOverviewPage() {
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-[var(--color-border)] text-xs font-semibold text-[var(--color-text-muted)] uppercase">
-                  <th className="py-3 px-4">Công ty</th>
-                  <th className="py-3 px-4">Vị trí</th>
-                  <th className="py-3 px-4">Mức lương</th>
-                  <th className="py-3 px-4">Ngày tạo</th>
-                  <th className="py-3 px-4">Trạng thái</th>
+                  <th className="py-3 px-4">{pick("Công ty", "Company")}</th>
+                  <th className="py-3 px-4">{pick("Vị trí", "Position")}</th>
+                  <th className="py-3 px-4">{pick("Mức lương", "Salary")}</th>
+                  <th className="py-3 px-4">{pick("Ngày tạo", "Created")}</th>
+                  <th className="py-3 px-4">{pick("Trạng thái", "Status")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--color-border)] text-sm">
@@ -241,13 +250,13 @@ export default function DashboardOverviewPage() {
                       {job.position_title}
                     </td>
                     <td className="py-3.5 px-4 text-[var(--color-text-muted)] text-xs">
-                      {job.salary_range || "Thoả thuận"}
+                      {job.salary_range || pick("Thỏa thuận", "Negotiable")}
                     </td>
                     <td className="py-3.5 px-4 text-[var(--color-text-muted)] text-xs">
                       <div className="flex flex-col gap-1">
                         <div className="flex items-center gap-1.5">
                           <Calendar className="w-3.5 h-3.5 text-[var(--color-text-muted)]" />
-                          {formatDate(job.created_at)}
+                          {formatDate(job.created_at, locale)}
                         </div>
                         {getInterviewCountdown(job.interview_date) && (
                           <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-700 border border-amber-500/30 w-fit">
@@ -258,10 +267,8 @@ export default function DashboardOverviewPage() {
                       </div>
                     </td>
                     <td className="py-3.5 px-4">
-                      <span
-                        className={`badge ${getStatusColor(job.status)}`}
-                      >
-                        {getStatusLabel(job.status)}
+                      <span className={`badge ${getStatusColor(job.status)}`}>
+                        {getStatusLabel(job.status, locale)}
                       </span>
                     </td>
                   </tr>
@@ -272,11 +279,11 @@ export default function DashboardOverviewPage() {
         ) : (
           <div className="text-center py-10">
             <p className="text-sm text-[var(--color-text-secondary)] mb-3">
-              Bạn chưa có đơn ứng tuyển nào được ghi lại.
+              {pick("Bạn chưa có đơn ứng tuyển nào được ghi lại.", "You haven't recorded any job applications yet.")}
             </p>
             <Link href="/dashboard/jobs" className="btn btn-primary text-xs py-2">
               <Plus className="w-3.5 h-3.5" />
-              Tạo đơn ứng tuyển đầu tiên
+              {pick("Tạo đơn ứng tuyển đầu tiên", "Create your first application")}
             </Link>
           </div>
         )}

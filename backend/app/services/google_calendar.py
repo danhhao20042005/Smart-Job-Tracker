@@ -35,7 +35,14 @@ def _client_config() -> dict[str, Any]:
 
 
 def create_oauth_flow(state: str | None = None) -> Flow:
-    flow = Flow.from_client_config(_client_config(), scopes=CALENDAR_SCOPES, state=state)
+    # Confidential server-side web client uses client_secret + signed state JWT;
+    # disable auto-generated in-memory PKCE code_verifier so stateless /auth-url -> /callback succeeds.
+    flow = Flow.from_client_config(
+        _client_config(),
+        scopes=CALENDAR_SCOPES,
+        state=state,
+        autogenerate_code_verifier=False,
+    )
     flow.redirect_uri = GOOGLE_REDIRECT_URI
     return flow
 

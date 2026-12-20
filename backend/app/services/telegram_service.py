@@ -89,3 +89,45 @@ async def run_interview_reminder_scheduler(stop_event: asyncio.Event) -> None:
             await asyncio.wait_for(stop_event.wait(), timeout=poll_seconds)
         except asyncio.TimeoutError:
             pass
+
+
+async def run_telegram_bot_poller(stop_event: asyncio.Event) -> None:
+    """Long-poll Telegram getUpdates so local development works without an HTTPS webhook."""
+    if not TELEGRAM_BOT_TOKEN:
+        return
+    from app.routers.notifications import process_telegram_update
+
+    base_url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}"
+    offset = 0
+    async with httpx.AsyncClient(timeout=30) as client:
+        try:
+            await client.post(f"{base_url}/deleteWebhook", json={"drop_pending_updates": False})
+        except Exception:
+            logger.warning("Could not clear Telegram webhook before starting poller")
+
+        while not stop_event.is_set():
+            try:
+                response = await client.get(
+                    f"{base_url}/getUpdates",
+                    params={
+                        "offset": offset,
+                        "timeout": 15,
+                        "allowed_updates": '["message","edited_message"]',
+                    },
+                )
+                response.raise_for_status()
+                data = response.json()
+                if not data.get("ok"):
+                    raise RuntimeError(f"Telegram getUpdates returned ok=False: {data}")
+                for update_item in data.get("result", []):
+                    offset = max(offset, int(update_item["update_id"]) + 1)
+                    async with AsyncSessionLocal() as db:
+                        await process_telegram_update(update_item, db)
+            except asyncio.CancelledError:
+                break
+            except Exception:
+                logger.exception("Telegram bot poller iteration failed")
+                try:
+                    await asyncio.wait_for(stop_event.wait(), timeout=3)
+                except asyncio.TimeoutError:
+                    pass

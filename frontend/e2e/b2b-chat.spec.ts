@@ -116,8 +116,8 @@ test.describe("B2B Talent Pool & Real-time Chat Flow", () => {
     await page.goto("/dashboard/messages");
     await expect(page.getByText("Xin chào, tôi rất quan tâm đến vị trí Backend Engineer!")).toBeVisible();
 
-    await page.getByPlaceholder("Write a message…").fill("Chào bạn, thứ 5 lúc 10h bạn rảnh phỏng vấn nhé?");
-    await page.getByRole("button", { name: /Send/i }).click();
+    await page.getByPlaceholder(/Nhập tin nhắn|Write a message/i).fill("Chào bạn, thứ 5 lúc 10h bạn rảnh phỏng vấn nhé?");
+    await page.getByRole("button", { name: /Gửi|Send/i }).click();
 
     await expect(page.getByText("Chào bạn, thứ 5 lúc 10h bạn rảnh phỏng vấn nhé?")).toBeVisible();
   });

@@ -1,5 +1,7 @@
 """Candidate Google Calendar connection and event synchronization APIs."""
 
+import asyncio
+import logging
 import uuid
 from datetime import datetime, timedelta, timezone
 
@@ -20,6 +22,7 @@ from app.services.google_calendar import (
     sync_two_way,
 )
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/v1/calendar/google", tags=["Google Calendar"])
 
 
@@ -39,7 +42,13 @@ async def calendar_status(current_user: User = Depends(get_current_user)):
 async def google_auth_url(current_user: User = Depends(get_current_user)):
     _require_candidate(current_user)
     if not GOOGLE_CLIENT_ID or not GOOGLE_CLIENT_SECRET:
-        raise HTTPException(status_code=503, detail="Google Calendar OAuth is not configured.")
+        raise HTTPException(
+            status_code=503,
+            detail=(
+                "Chưa cấu hình Google Calendar OAuth "
+                "(thiếu GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET trong backend/.env)."
+            ),
+        )
     state = jwt.encode(
         {
             "sub": str(current_user.id),
@@ -81,7 +90,7 @@ async def google_callback(
         raise HTTPException(status_code=403, detail="Candidate account not available.")
     try:
         flow = create_oauth_flow(state=state)
-        flow.fetch_token(code=code)
+        await asyncio.to_thread(flow.fetch_token, code=code)
         refresh_token = flow.credentials.refresh_token or user.google_refresh_token
         if not refresh_token:
             raise HTTPException(
@@ -93,6 +102,7 @@ async def google_callback(
     except HTTPException:
         raise
     except Exception:
+        logger.exception("Google Calendar OAuth callback failed for user %s", user_id)
         await db.rollback()
         return RedirectResponse(f"{FRONTEND_URL}/dashboard/settings/integrations?google=error")
     background_tasks.add_task(sync_existing_interviews, user.id)

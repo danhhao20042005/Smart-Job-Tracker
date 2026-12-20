@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { AlertTriangle, Loader2 } from "lucide-react";
+import { useLanguage } from "@/context/language-context";
 
 interface DeleteConfirmModalProps {
   isOpen: boolean;
@@ -18,6 +19,7 @@ export function DeleteConfirmModal({
   title,
   description,
 }: DeleteConfirmModalProps) {
+  const { pick } = useLanguage();
   const [isDeleting, setIsDeleting] = useState(false);
 
   if (!isOpen) return null;
@@ -44,7 +46,7 @@ export function DeleteConfirmModal({
               {title}
             </h4>
             <p className="text-xs text-[var(--color-text-secondary)] mt-1">
-              Hành động này không thể hoàn tác.
+              {pick("Hành động này không thể hoàn tác.", "This action cannot be undone.")}
             </p>
           </div>
         </div>
@@ -60,7 +62,7 @@ export function DeleteConfirmModal({
             disabled={isDeleting}
             className="btn btn-ghost text-xs py-2 px-3.5"
           >
-            Hủy
+            {pick("Hủy", "Cancel")}
           </button>
           <button
             type="button"
@@ -71,10 +73,10 @@ export function DeleteConfirmModal({
             {isDeleting ? (
               <>
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                Đang xóa...
+                {pick("Đang xóa...", "Deleting...")}
               </>
             ) : (
-              "Xác nhận xóa"
+              pick("Xác nhận xóa", "Confirm delete")
             )}
           </button>
         </div>

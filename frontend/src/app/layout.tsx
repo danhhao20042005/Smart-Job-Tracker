@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { AuthProvider } from "@/context/auth-context";
 import { QueryProvider } from "@/context/query-provider";
+import { LanguageProvider } from "@/context/language-context";
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://smartjobtracker.vn";
 
@@ -59,9 +60,11 @@ export default function RootLayout({
   return (
     <html lang="vi" className="h-full">
       <body className="min-h-full font-sans antialiased">
-        <QueryProvider>
-          <AuthProvider>{children}</AuthProvider>
-        </QueryProvider>
+        <LanguageProvider>
+          <QueryProvider>
+            <AuthProvider>{children}</AuthProvider>
+          </QueryProvider>
+        </LanguageProvider>
       </body>
     </html>
   );

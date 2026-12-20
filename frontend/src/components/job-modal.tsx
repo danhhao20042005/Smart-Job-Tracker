@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { JobStatus, type JobOut, type JobCreate } from "@/lib/types";
+import { useLanguage } from "@/context/language-context";
+import { getStatusLabel } from "@/lib/utils";
 import {
   X,
   Loader2,
@@ -20,19 +22,17 @@ import {
 import { AttachmentPanel } from "@/components/attachment-panel";
 import { AIInsightsPanel } from "@/components/ai-insights-panel";
 
-const jobSchema = z.object({
-  company_name: z.string().min(1, "Vui lòng nhập tên công ty"),
-  position_title: z.string().min(1, "Vui lòng nhập chức danh vị trí"),
-  job_url: z.string().url("Link tuyển dụng không hợp lệ").optional().or(z.literal("")),
-  location: z.string().optional().or(z.literal("")),
-  salary_range: z.string().optional().or(z.literal("")),
-  status: z.nativeEnum(JobStatus),
-  notes: z.string().optional().or(z.literal("")),
-  applied_date: z.string().optional().or(z.literal("")),
-  interview_date: z.string().optional().or(z.literal("")),
-});
-
-type JobFormData = z.infer<typeof jobSchema>;
+interface JobFormData {
+  company_name: string;
+  position_title: string;
+  job_url?: string;
+  location?: string;
+  salary_range?: string;
+  status: JobStatus;
+  notes?: string;
+  applied_date?: string;
+  interview_date?: string;
+}
 
 interface JobModalProps {
   isOpen: boolean;
@@ -49,9 +49,26 @@ export function JobModal({
   initialData,
   title,
 }: JobModalProps) {
+  const { locale, pick } = useLanguage();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [activeTab, setActiveTab] = useState<"details" | "attachments" | "ai">("details");
+
+  const jobSchema = useMemo(
+    () =>
+      z.object({
+        company_name: z.string().min(1, pick("Vui lòng nhập tên công ty", "Please enter company name")),
+        position_title: z.string().min(1, pick("Vui lòng nhập chức danh vị trí", "Please enter position title")),
+        job_url: z.string().url(pick("Liên kết tuyển dụng không hợp lệ", "Invalid job URL")).optional().or(z.literal("")),
+        location: z.string().optional().or(z.literal("")),
+        salary_range: z.string().optional().or(z.literal("")),
+        status: z.nativeEnum(JobStatus),
+        notes: z.string().optional().or(z.literal("")),
+        applied_date: z.string().optional().or(z.literal("")),
+        interview_date: z.string().optional().or(z.literal("")),
+      }),
+    [pick]
+  );
 
   const {
     register,
@@ -134,13 +151,15 @@ export function JobModal({
       handleClose();
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { detail?: string } } };
-      setSubmitError(axiosErr.response?.data?.detail || "Đã xảy ra lỗi, vui lòng thử lại");
+      setSubmitError(
+        axiosErr.response?.data?.detail ||
+          pick("Đã xảy ra lỗi, vui lòng thử lại", "An error occurred, please try again")
+      );
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  // Show upcoming interview badge
   const hasUpcomingInterview =
     initialData?.interview_date &&
     new Date(initialData.interview_date).getTime() > now;
@@ -158,7 +177,7 @@ export function JobModal({
               <div className="flex items-center gap-1.5 mt-1">
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-700 border border-amber-500/30">
                   <Clock className="w-3 h-3" />
-                  Phỏng vấn sắp tới
+                  {pick("Phỏng vấn sắp tới", "Upcoming interview")}
                 </span>
               </div>
             )}
@@ -166,18 +185,19 @@ export function JobModal({
           <button
             onClick={handleClose}
             className="p-1.5 rounded-lg text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-surface-hover)] transition-colors"
+            aria-label={pick("Đóng", "Close")}
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Tabs – only show Attachments tab when editing an existing job */}
+        {/* Tabs */}
         {initialData && (
           <div className="flex border-b border-[var(--color-border)] mb-4">
             {([
-              { key: "details", label: "Thông tin" },
-              { key: "attachments", label: "File đính kèm" },
-              { key: "ai", label: "Phân tích hồ sơ" },
+              { key: "details", label: pick("Thông tin", "Details") },
+              { key: "attachments", label: pick("File đính kèm", "Attachments") },
+              { key: "ai", label: pick("Phân tích hồ sơ", "AI Insights") },
             ] as const).map(({ key, label }) => (
               <button
                 key={key}
@@ -208,10 +228,9 @@ export function JobModal({
 
             <form onSubmit={handleSubmit(onFormSubmit)} className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {/* Tên công ty */}
                 <div>
                   <label className="block text-xs font-medium text-[var(--color-text-secondary)] mb-1">
-                    Tên công ty *
+                    {pick("Tên công ty *", "Company name *")}
                   </label>
                   <div className="relative">
                     <Building className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--color-text-muted)]" />
@@ -228,10 +247,9 @@ export function JobModal({
                   )}
                 </div>
 
-                {/* Vị trí ứng tuyển */}
                 <div>
                   <label className="block text-xs font-medium text-[var(--color-text-secondary)] mb-1">
-                    Vị trí ứng tuyển *
+                    {pick("Vị trí ứng tuyển *", "Position title *")}
                   </label>
                   <div className="relative">
                     <Briefcase className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--color-text-muted)]" />
@@ -250,30 +268,28 @@ export function JobModal({
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {/* Trạng thái */}
                 <div>
                   <label className="block text-xs font-medium text-[var(--color-text-secondary)] mb-1">
-                    Trạng thái tuyển dụng
+                    {pick("Trạng thái tuyển dụng", "Application status")}
                   </label>
                   <select {...register("status")} className="select text-xs">
-                    <option value={JobStatus.SAVED}>Đã lưu</option>
-                    <option value={JobStatus.APPLIED}>Đã nộp</option>
-                    <option value={JobStatus.INTERVIEWING}>Phỏng vấn</option>
-                    <option value={JobStatus.OFFERED}>Nhận Offer</option>
-                    <option value={JobStatus.REJECTED}>Bị từ chối</option>
+                    <option value={JobStatus.SAVED}>{getStatusLabel(JobStatus.SAVED, locale)}</option>
+                    <option value={JobStatus.APPLIED}>{getStatusLabel(JobStatus.APPLIED, locale)}</option>
+                    <option value={JobStatus.INTERVIEWING}>{getStatusLabel(JobStatus.INTERVIEWING, locale)}</option>
+                    <option value={JobStatus.OFFERED}>{getStatusLabel(JobStatus.OFFERED, locale)}</option>
+                    <option value={JobStatus.REJECTED}>{getStatusLabel(JobStatus.REJECTED, locale)}</option>
                   </select>
                 </div>
 
-                {/* Mức lương */}
                 <div>
                   <label className="block text-xs font-medium text-[var(--color-text-secondary)] mb-1">
-                    Mức lương
+                    {pick("Mức lương", "Salary range")}
                   </label>
                   <div className="relative">
                     <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--color-text-muted)]" />
                     <input
                       {...register("salary_range")}
-                      placeholder="15 - 25 triệu, $1,500..."
+                      placeholder={pick("15 - 25 triệu, $1,500...", "$1,500 - $2,500...")}
                       className="input pl-9 text-xs"
                     />
                   </div>
@@ -281,25 +297,23 @@ export function JobModal({
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {/* Địa điểm */}
                 <div>
                   <label className="block text-xs font-medium text-[var(--color-text-secondary)] mb-1">
-                    Địa điểm làm việc
+                    {pick("Địa điểm làm việc", "Work location")}
                   </label>
                   <div className="relative">
                     <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--color-text-muted)]" />
                     <input
                       {...register("location")}
-                      placeholder="Hà Nội, TP.HCM, Remote..."
+                      placeholder={pick("Hà Nội, TP.HCM, Làm việc từ xa...", "Hanoi, Ho Chi Minh City, Remote...")}
                       className="input pl-9 text-xs"
                     />
                   </div>
                 </div>
 
-                {/* Ngày ứng tuyển */}
                 <div>
                   <label className="block text-xs font-medium text-[var(--color-text-secondary)] mb-1">
-                    Ngày ứng tuyển
+                    {pick("Ngày ứng tuyển", "Applied date")}
                   </label>
                   <div className="relative">
                     <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--color-text-muted)]" />
@@ -312,12 +326,11 @@ export function JobModal({
                 </div>
               </div>
 
-              {/* Interview Date & Time (full-width) */}
               <div>
                 <label className="block text-xs font-medium text-[var(--color-text-secondary)] mb-1">
-                  Ngày & giờ phỏng vấn
+                  {pick("Ngày & giờ phỏng vấn", "Interview date & time")}
                   <span className="ml-1 text-[10px] text-amber-700 font-normal">
-                    ← Sẽ gửi email nhắc nhở
+                    {pick("← Sẽ gửi email nhắc nhở & đồng bộ Lịch Google", "← Sends email reminder & syncs Google Calendar")}
                   </span>
                 </label>
                 <div className="relative">
@@ -330,10 +343,9 @@ export function JobModal({
                 </div>
               </div>
 
-              {/* Link tuyển dụng */}
               <div>
                 <label className="block text-xs font-medium text-[var(--color-text-secondary)] mb-1">
-                  Link bài tuyển dụng
+                  {pick("Liên kết bài tuyển dụng", "Job posting URL")}
                 </label>
                 <div className="relative">
                   <LinkIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--color-text-muted)]" />
@@ -350,23 +362,24 @@ export function JobModal({
                 )}
               </div>
 
-              {/* Ghi chú */}
               <div>
                 <label className="block text-xs font-medium text-[var(--color-text-secondary)] mb-1">
-                  Ghi chú thêm
+                  {pick("Ghi chú thêm", "Additional notes")}
                 </label>
                 <div className="relative">
                   <FileText className="absolute left-3 top-3 w-4 h-4 text-[var(--color-text-muted)]" />
                   <textarea
                     {...register("notes")}
                     rows={3}
-                    placeholder="Vòng 1 pv HR, chuẩn bị LeetCode, người liên hệ..."
+                    placeholder={pick(
+                      "Vòng 1 phỏng vấn nhân sự, chuẩn bị thuật toán, người liên hệ...",
+                      "Round 1 HR screening, prepare algorithms, recruiter contact..."
+                    )}
                     className="input pl-9 text-xs resize-none"
                   />
                 </div>
               </div>
 
-              {/* Buttons */}
               <div className="flex items-center justify-end gap-3 pt-4 border-t border-[var(--color-border)]">
                 <button
                   type="button"
@@ -374,7 +387,7 @@ export function JobModal({
                   disabled={isSubmitting}
                   className="btn btn-ghost text-xs"
                 >
-                  Hủy bỏ
+                  {pick("Hủy bỏ", "Cancel")}
                 </button>
                 <button
                   type="submit"
@@ -384,10 +397,10 @@ export function JobModal({
                   {isSubmitting ? (
                     <>
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      Đang lưu...
+                      {pick("Đang lưu...", "Saving...")}
                     </>
                   ) : (
-                    "Lưu thông tin"
+                    pick("Lưu thông tin", "Save details")
                   )}
                 </button>
               </div>
@@ -401,7 +414,7 @@ export function JobModal({
             <AttachmentPanel jobId={initialData.id} />
             <div className="flex justify-end pt-4 border-t border-[var(--color-border)] mt-4">
               <button onClick={handleClose} className="btn btn-ghost text-xs">
-                Đóng
+                {pick("Đóng", "Close")}
               </button>
             </div>
           </div>
@@ -413,7 +426,7 @@ export function JobModal({
             <AIInsightsPanel job={initialData} />
             <div className="flex justify-end pt-4 border-t border-[var(--color-border)] mt-4">
               <button onClick={handleClose} className="btn btn-ghost text-xs">
-                Đóng
+                {pick("Đóng", "Close")}
               </button>
             </div>
           </div>

@@ -100,21 +100,13 @@ async def update_notification_settings(
     return current_user
 
 
-@router.post("/telegram/webhook", include_in_schema=False)
-async def telegram_webhook(
-    request: Request,
-    db: AsyncSession = Depends(get_db),
-    secret_header: str | None = Header(default=None, alias="X-Telegram-Bot-Api-Secret-Token"),
-):
-    if TELEGRAM_WEBHOOK_SECRET and secret_header != TELEGRAM_WEBHOOK_SECRET:
-        raise HTTPException(status_code=403, detail="Invalid Telegram webhook secret.")
-    payload: dict[str, Any] = await request.json()
+async def process_telegram_update(payload: dict[str, Any], db: AsyncSession) -> None:
     message = payload.get("message") or payload.get("edited_message") or {}
     chat = message.get("chat") or {}
     chat_id = str(chat.get("id", ""))
     text = (message.get("text") or "").strip()
     if not chat_id or not text:
-        return {"ok": True}
+        return
 
     parts = text.split()
     command = parts[0].split("@", 1)[0].lower()
@@ -127,12 +119,12 @@ async def telegram_webhook(
                 chat_id,
                 "Mã liên kết không hợp lệ hoặc đã hết hạn. Hãy tạo mã mới trong phần Cài đặt.",
             )
-            return {"ok": True}
+            return
         await redis.delete(f"telegram:link:{code}")
         user = await db.get(User, uuid.UUID(user_id))
         if not user:
             await send_telegram_message(chat_id, "Không tìm thấy tài khoản Smart Job Tracker.")
-            return {"ok": True}
+            return
         user.telegram_chat_id = chat_id
         user.telegram_notifications_enabled = True
         await db.commit()
@@ -140,7 +132,7 @@ async def telegram_webhook(
             chat_id,
             "Đã liên kết thành công. Dùng /upcoming để xem lịch hoặc /stats để xem báo cáo.",
         )
-        return {"ok": True}
+        return
 
     user = await db.scalar(select(User).where(User.telegram_chat_id == chat_id))
     if not user:
@@ -148,7 +140,7 @@ async def telegram_webhook(
             chat_id,
             "Chưa liên kết tài khoản. Hãy tạo mã trong Cài đặt thông báo rồi gửi /start <mã>.",
         )
-        return {"ok": True}
+        return
 
     if command == "/upcoming":
         now = datetime.now(timezone.utc)
@@ -174,7 +166,6 @@ async def telegram_webhook(
                 lines.append(f"• {formatted_date} — {job.position_title} tại {job.company_name}")
             response = "\n".join(lines)
     elif command == "/stats":
-        from sqlalchemy import func
         total = await db.scalar(
             select(func.count(JobApplication.id)).where(JobApplication.user_id == user.id)
         ) or 0
@@ -192,4 +183,16 @@ async def telegram_webhook(
     else:
         response = "Lệnh hỗ trợ: /upcoming — lịch 7 ngày; /stats — thống kê ứng tuyển."
     await send_telegram_message(chat_id, response)
+
+
+@router.post("/telegram/webhook", include_in_schema=False)
+async def telegram_webhook(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    secret_header: str | None = Header(default=None, alias="X-Telegram-Bot-Api-Secret-Token"),
+):
+    if TELEGRAM_WEBHOOK_SECRET and secret_header != TELEGRAM_WEBHOOK_SECRET:
+        raise HTTPException(status_code=403, detail="Invalid Telegram webhook secret.")
+    payload: dict[str, Any] = await request.json()
+    await process_telegram_update(payload, db)
     return {"ok": True}

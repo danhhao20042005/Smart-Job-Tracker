@@ -28,7 +28,7 @@
         {
           "datasource": "Prometheus",
           "expr": "rate(http_requests_total{job=\"smart-job-tracker-backend\"}[2m])",
-          "legendFormat": "{{method}} {{handler}} {{status_code}}",
+          "legendFormat": "{{method}} {{handler}} ({{status}})",
           "refId": "A"
         }
       ],
@@ -51,19 +51,19 @@
       "targets": [
         {
           "datasource": "Prometheus",
-          "expr": "histogram_quantile(0.50, rate(http_request_duration_seconds_bucket{job=\"smart-job-tracker-backend\"}[5m]))",
+          "expr": "histogram_quantile(0.50, sum by (le) (rate(http_request_duration_seconds_bucket{job=\"smart-job-tracker-backend\"}[5m])))",
           "legendFormat": "p50",
           "refId": "A"
         },
         {
           "datasource": "Prometheus",
-          "expr": "histogram_quantile(0.95, rate(http_request_duration_seconds_bucket{job=\"smart-job-tracker-backend\"}[5m]))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{job=\"smart-job-tracker-backend\"}[5m])))",
           "legendFormat": "p95",
           "refId": "B"
         },
         {
           "datasource": "Prometheus",
-          "expr": "histogram_quantile(0.99, rate(http_request_duration_seconds_bucket{job=\"smart-job-tracker-backend\"}[5m]))",
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(http_request_duration_seconds_bucket{job=\"smart-job-tracker-backend\"}[5m])))",
           "legendFormat": "p99",
           "refId": "C"
         }
@@ -95,13 +95,13 @@
       "targets": [
         {
           "datasource": "Prometheus",
-          "expr": "rate(http_requests_total{job=\"smart-job-tracker-backend\",status_code=~\"4..\"}[2m])",
+          "expr": "sum(rate(http_requests_total{job=\"smart-job-tracker-backend\",status=~\"4.*\"}[2m]))",
           "legendFormat": "4xx Errors",
           "refId": "A"
         },
         {
           "datasource": "Prometheus",
-          "expr": "rate(http_requests_total{job=\"smart-job-tracker-backend\",status_code=~\"5..\"}[2m])",
+          "expr": "sum(rate(http_requests_total{job=\"smart-job-tracker-backend\",status=~\"5.*\"}[2m]))",
           "legendFormat": "5xx Errors",
           "refId": "B"
         }
@@ -132,7 +132,7 @@
       "targets": [
         {
           "datasource": "Prometheus",
-          "expr": "rate(http_requests_total{job=\"smart-job-tracker-backend\",status_code=~\"5..\"}[5m]) / rate(http_requests_total{job=\"smart-job-tracker-backend\"}[5m])",
+          "expr": "(sum(rate(http_requests_total{job=\"smart-job-tracker-backend\",status=~\"5.*\"}[5m])) or vector(0)) / sum(rate(http_requests_total{job=\"smart-job-tracker-backend\"}[5m]))",
           "legendFormat": "Error Rate",
           "refId": "A"
         }
@@ -162,7 +162,7 @@
       "targets": [
         {
           "datasource": "Prometheus",
-          "expr": "histogram_quantile(0.95, rate(http_request_duration_seconds_bucket{job=\"smart-job-tracker-backend\"}[5m]))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{job=\"smart-job-tracker-backend\"}[5m])))",
           "legendFormat": "p95 Latency",
           "refId": "A"
         }

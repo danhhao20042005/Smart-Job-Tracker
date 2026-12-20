@@ -22,8 +22,7 @@ import type {
   JobOut,
 } from "@/lib/types";
 import apiClient from "@/lib/api-client";
-
-// ── API Calls ─────────────────────────────────────────────────────────────────
+import { useLanguage } from "@/context/language-context";
 
 async function fetchMatchScore(
   jobId: number,
@@ -48,9 +47,8 @@ async function fetchCoverLetter(
   return data;
 }
 
-// ── Sub-components ────────────────────────────────────────────────────────────
-
 function ScoreGauge({ score }: { score: number }) {
+  const { pick } = useLanguage();
   const color =
     score >= 75
       ? "bg-emerald-600"
@@ -66,14 +64,16 @@ function ScoreGauge({ score }: { score: number }) {
       : "text-rose-700";
 
   const label =
-    score >= 75 ? "Phù hợp cao" : score >= 50 ? "Phù hợp vừa" : "Cần cải thiện";
+    score >= 75
+      ? pick("Phù hợp cao", "Strong match")
+      : score >= 50
+      ? pick("Phù hợp vừa", "Moderate match")
+      : pick("Cần cải thiện", "Needs work");
 
   return (
     <div className="flex flex-col items-center gap-3">
-      {/* Circular gauge */}
       <div className="relative w-28 h-28">
         <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100">
-          {/* Track */}
           <circle
             cx="50"
             cy="50"
@@ -82,7 +82,6 @@ function ScoreGauge({ score }: { score: number }) {
             stroke="#e2e8f0"
             strokeWidth="10"
           />
-          {/* Progress */}
           <circle
             cx="50"
             cy="50"
@@ -91,7 +90,7 @@ function ScoreGauge({ score }: { score: number }) {
             strokeWidth="10"
             strokeLinecap="round"
             strokeDasharray={`${(score / 100) * 251.2} 251.2`}
-            className={`transition-all duration-150 ease-out`}
+            className="transition-all duration-150 ease-out"
             style={{
               stroke:
                 score >= 75
@@ -108,10 +107,9 @@ function ScoreGauge({ score }: { score: number }) {
         </div>
       </div>
 
-      {/* Progress bar */}
       <div className="w-full">
         <div className="flex justify-between text-[10px] text-[var(--color-text-muted)] mb-1">
-          <span>Độ phù hợp</span>
+          <span>{pick("Độ phù hợp", "Match score")}</span>
           <span className={`font-semibold ${textColor}`}>{label}</span>
         </div>
         <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
@@ -136,6 +134,7 @@ function BadgeList({
   label: string;
   icon: React.ReactNode;
 }) {
+  const { pick } = useLanguage();
   const [expanded, setExpanded] = useState(false);
   const styles = {
     danger: "bg-rose-500/10 text-rose-700 border-rose-500/20",
@@ -169,9 +168,13 @@ function BadgeList({
           className="flex items-center gap-1 text-[10px] text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)] transition-colors"
         >
           {expanded ? (
-            <><ChevronUp className="w-3 h-3" /> Ẩn bớt</>
+            <>
+              <ChevronUp className="w-3 h-3" /> {pick("Ẩn bớt", "Show less")}
+            </>
           ) : (
-            <><ChevronDown className="w-3 h-3" /> Xem thêm {items.length - 4}</>
+            <>
+              <ChevronDown className="w-3 h-3" /> {pick(`Xem thêm ${items.length - 4}`, `Show ${items.length - 4} more`)}
+            </>
           )}
         </button>
       )}
@@ -179,22 +182,17 @@ function BadgeList({
   );
 }
 
-// ── Main Component ────────────────────────────────────────────────────────────
-
 interface AIInsightsPanelProps {
   job: JobOut;
 }
 
 export function AIInsightsPanel({ job }: AIInsightsPanelProps) {
-  // Match Score State
+  const { pick } = useLanguage();
   const [jdText, setJdText] = useState("");
   const [matchResult, setMatchResult] = useState<AIMatchScoreResponse | null>(null);
-
-  // Cover Letter State
   const [coverLetter, setCoverLetter] = useState<string>("");
   const [copied, setCopied] = useState(false);
 
-  // ── Mutations ──────────────────────────────────────────────────────────────
   const matchMutation = useMutation({
     mutationFn: () => fetchMatchScore(job.id, jdText),
     onSuccess: (data) => setMatchResult(data),
@@ -206,7 +204,6 @@ export function AIInsightsPanel({ job }: AIInsightsPanelProps) {
     onSuccess: (data) => setCoverLetter(data.cover_letter),
   });
 
-  // ── Copy to clipboard ──────────────────────────────────────────────────────
   const handleCopy = () => {
     navigator.clipboard.writeText(coverLetter).then(() => {
       setCopied(true);
@@ -216,31 +213,34 @@ export function AIInsightsPanel({ job }: AIInsightsPanelProps) {
 
   return (
     <div className="space-y-6 pt-2">
-
       {/* ── Section 1: Match Score ─────────────────────────────────────────── */}
       <section className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] overflow-hidden">
-        {/* Header */}
         <div className="flex items-center gap-2.5 p-4 border-b border-[var(--color-border)]">
           <div className="w-8 h-8 rounded-lg bg-indigo-500/15 flex items-center justify-center">
             <FileText className="w-4 h-4 text-indigo-700" aria-hidden="true" />
           </div>
           <div>
             <h4 className="text-sm font-semibold text-[var(--color-text-primary)]">
-              Phân tích độ phù hợp CV
+              {pick("Phân tích độ phù hợp CV", "CV Match Score Analysis")}
             </h4>
             <p className="text-[10px] text-[var(--color-text-muted)]">
-              Dán mô tả công việc để Gemini AI so sánh với CV của bạn
+              {pick(
+                "Dán mô tả công việc để Gemini AI so sánh với CV của bạn",
+                "Paste the job description for Gemini AI to compare against your CV"
+              )}
             </p>
           </div>
         </div>
 
-        {/* Body */}
         <div className="p-4 space-y-4">
           <textarea
             id="ai-jd-textarea"
             value={jdText}
             onChange={(e) => setJdText(e.target.value)}
-            placeholder="Dán nội dung mô tả công việc (Job Description) vào đây..."
+            placeholder={pick(
+              "Dán nội dung mô tả công việc (JD) vào đây...",
+              "Paste the Job Description (JD) here..."
+            )}
             rows={5}
             className="input text-xs resize-none w-full font-mono"
           />
@@ -249,7 +249,8 @@ export function AIInsightsPanel({ job }: AIInsightsPanelProps) {
             <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-700 text-xs">
               <p className="font-semibold mb-1">
                 {(matchMutation.error as { response?: { data?: { detail?: string } } })
-                  ?.response?.data?.detail || "Đã xảy ra lỗi khi phân tích. Vui lòng thử lại."}
+                  ?.response?.data?.detail ||
+                  pick("Đã xảy ra lỗi khi phân tích. Vui lòng thử lại.", "Analysis failed. Please try again.")}
               </p>
               {(matchMutation.error as { response?: { status?: number } })?.response?.status === 402 && (
                 <Link
@@ -257,7 +258,7 @@ export function AIInsightsPanel({ job }: AIInsightsPanelProps) {
                   className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-pink-600 hover:bg-pink-500 text-white font-semibold text-xs transition-colors"
                 >
                   <Crown className="w-3.5 h-3.5" />
-                  Nâng cấp gói PRO qua Ví MoMo (99.000đ/tháng) →
+                  {pick("Nâng cấp gói PRO qua Ví MoMo (99.000đ/tháng) →", "Upgrade to PRO with MoMo (99,000₫/month) →")}
                 </Link>
               )}
             </div>
@@ -270,13 +271,15 @@ export function AIInsightsPanel({ job }: AIInsightsPanelProps) {
             className="btn btn-primary text-xs w-full justify-center"
           >
             {matchMutation.isPending ? (
-              <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Đang phân tích...</>
+              <>
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />{" "}
+                {pick("Đang phân tích...", "Analyzing...")}
+              </>
             ) : (
-              <>Phân tích với Gemini AI</>
+              <>{pick("Phân tích với Gemini AI", "Analyze with Gemini AI")}</>
             )}
           </button>
 
-          {/* Results */}
           {matchResult && (
             <div className="space-y-4 pt-2 animate-fade-in">
               <ScoreGauge score={matchResult.match_score} />
@@ -285,19 +288,19 @@ export function AIInsightsPanel({ job }: AIInsightsPanelProps) {
                 <BadgeList
                   items={matchResult.strengths}
                   variant="success"
-                  label="Điểm mạnh"
+                  label={pick("Điểm mạnh", "Strengths")}
                   icon={<TrendingUp className="w-3.5 h-3.5 text-emerald-700" />}
                 />
                 <BadgeList
                   items={matchResult.missing_keywords}
                   variant="danger"
-                  label="Từ khóa còn thiếu"
+                  label={pick("Từ khóa còn thiếu", "Missing keywords")}
                   icon={<AlertTriangle className="w-3.5 h-3.5 text-rose-700" />}
                 />
                 <BadgeList
                   items={matchResult.improvements}
                   variant="info"
-                  label="Đề xuất cải thiện"
+                  label={pick("Đề xuất cải thiện", "Suggested improvements")}
                   icon={<TrendingUp className="w-3.5 h-3.5 text-indigo-700" />}
                 />
               </div>
@@ -308,24 +311,24 @@ export function AIInsightsPanel({ job }: AIInsightsPanelProps) {
 
       {/* ── Section 2: Cover Letter Generator ────────────────────────────────── */}
       <section className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] overflow-hidden">
-        {/* Header */}
         <div className="flex items-center gap-2.5 p-4 border-b border-[var(--color-border)]">
           <div className="w-8 h-8 rounded-lg bg-violet-500/15 flex items-center justify-center">
             <FileText className="w-4 h-4 text-violet-700" />
           </div>
           <div>
             <h4 className="text-sm font-semibold text-[var(--color-text-primary)]">
-              Tạo Cover Letter bằng AI
+              {pick("Tạo Thư xin việc bằng AI", "AI Cover Letter Generator")}
             </h4>
             <p className="text-[10px] text-[var(--color-text-muted)]">
-              Gemini sẽ viết cover letter dựa trên CV và thông tin công việc
+              {pick(
+                "Gemini sẽ viết thư xin việc dựa trên CV và thông tin công việc",
+                "Gemini drafts a tailored cover letter from your CV and job details"
+              )}
             </p>
           </div>
         </div>
 
-        {/* Body */}
         <div className="p-4 space-y-3">
-          {/* Context preview */}
           <div className="flex gap-2 text-[10px] text-[var(--color-text-muted)]">
             <span className="px-2 py-1 rounded-md bg-slate-100 border border-slate-200">
               {job.company_name}
@@ -339,7 +342,8 @@ export function AIInsightsPanel({ job }: AIInsightsPanelProps) {
             <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-700 text-xs">
               <p className="font-semibold mb-1">
                 {(coverLetterMutation.error as { response?: { data?: { detail?: string } } })
-                  ?.response?.data?.detail || "Đã xảy ra lỗi khi tạo cover letter. Vui lòng thử lại."}
+                  ?.response?.data?.detail ||
+                  pick("Đã xảy ra lỗi khi tạo thư xin việc. Vui lòng thử lại.", "Failed to generate cover letter. Please try again.")}
               </p>
               {(coverLetterMutation.error as { response?: { status?: number } })?.response?.status === 402 && (
                 <Link
@@ -347,7 +351,7 @@ export function AIInsightsPanel({ job }: AIInsightsPanelProps) {
                   className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-pink-600 hover:bg-pink-500 text-white font-semibold text-xs transition-colors"
                 >
                   <Crown className="w-3.5 h-3.5" />
-                  Nâng cấp gói PRO qua Ví MoMo (99.000đ/tháng) →
+                  {pick("Nâng cấp gói PRO qua Ví MoMo (99.000đ/tháng) →", "Upgrade to PRO with MoMo (99,000₫/month) →")}
                 </Link>
               )}
             </div>
@@ -365,18 +369,20 @@ export function AIInsightsPanel({ job }: AIInsightsPanelProps) {
             }}
           >
             {coverLetterMutation.isPending ? (
-              <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Đang viết cover letter...</>
+              <>
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />{" "}
+                {pick("Đang viết thư xin việc...", "Writing cover letter...")}
+              </>
             ) : (
-              <>Tạo Cover Letter bằng AI</>
+              <>{pick("Tạo Thư xin việc bằng AI", "Generate AI Cover Letter")}</>
             )}
           </button>
 
-          {/* Editable Result */}
           {coverLetter && (
             <div className="space-y-2 animate-fade-in">
               <div className="flex items-center justify-between">
                 <span className="text-[10px] text-[var(--color-text-muted)] font-medium">
-                   Cover Letter đã tạo (có thể chỉnh sửa)
+                  {pick("Thư xin việc đã tạo (có thể chỉnh sửa)", "Generated cover letter (editable)")}
                 </span>
                 <button
                   id="ai-copy-cover-letter-btn"
@@ -391,9 +397,13 @@ export function AIInsightsPanel({ job }: AIInsightsPanelProps) {
                   }}
                 >
                   {copied ? (
-                    <><CheckCheck className="w-3 h-3" /> Đã sao chép!</>
+                    <>
+                      <CheckCheck className="w-3 h-3" /> {pick("Đã sao chép!", "Copied!")}
+                    </>
                   ) : (
-                    <><Copy className="w-3 h-3" /> Sao chép</>
+                    <>
+                      <Copy className="w-3 h-3" /> {pick("Sao chép", "Copy")}
+                    </>
                   )}
                 </button>
               </div>
@@ -415,15 +425,20 @@ export function AIInsightsPanel({ job }: AIInsightsPanelProps) {
           <div className="space-y-1.5">
             <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-pink-500/20 text-pink-700 text-[10px] font-bold uppercase tracking-wider">
               <Mic className="w-3 h-3" />
-              Tính năng mới
+              {pick("Tính năng mới", "New feature")}
             </div>
             <h4 className="text-sm font-bold text-[var(--color-text-primary)] flex items-center gap-2">
-              Luyện phỏng vấn thử qua giọng nói
+              {pick("Luyện phỏng vấn thử qua giọng nói", "Voice-Enabled AI Mock Interview")}
             </h4>
             <p className="text-xs text-slate-700">
-              Mô phỏng buổi phỏng vấn thực tế với 5 câu hỏi sát theo JD vị trí{" "}
-              <strong className="text-[var(--color-text-primary)]">{job.position_title}</strong> tại{" "}
-              <strong className="text-[var(--color-text-primary)]">{job.company_name}</strong>. Hỗ trợ nhận diện giọng nói và chấm điểm chi tiết.
+              {pick("Mô phỏng buổi phỏng vấn thực tế với 5 câu hỏi sát theo JD vị trí ", "Simulate a realistic 5-question interview tailored to ")}
+              <strong className="text-[var(--color-text-primary)]">{job.position_title}</strong>{" "}
+              {pick("tại ", "at ")}
+              <strong className="text-[var(--color-text-primary)]">{job.company_name}</strong>.{" "}
+              {pick(
+                "Hỗ trợ nhận diện giọng nói và chấm điểm chi tiết.",
+                "Supports speech-to-text and detailed STAR scoring."
+              )}
             </p>
           </div>
 
@@ -431,7 +446,7 @@ export function AIInsightsPanel({ job }: AIInsightsPanelProps) {
             href={`/dashboard/jobs/${job.id}/mock-interview`}
             className="btn btn-primary shrink-0"
           >
-            <span>Vào phòng phỏng vấn</span>
+            <span>{pick("Vào phòng phỏng vấn", "Start interview")}</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>

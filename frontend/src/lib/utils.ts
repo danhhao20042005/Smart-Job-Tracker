@@ -1,17 +1,23 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
+import type { Locale } from "@/context/language-context";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-export function formatDate(dateStr: string | null): string {
+export function formatDate(dateStr: string | null, locale: Locale = "vi"): string {
   if (!dateStr) return "—";
-  return new Date(dateStr).toLocaleDateString("vi-VN", {
+  return new Date(dateStr).toLocaleDateString(locale === "en" ? "en-US" : "vi-VN", {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
   });
+}
+
+export function formatDateTime(dateStr: string | null, locale: Locale = "vi"): string {
+  if (!dateStr) return "—";
+  return new Date(dateStr).toLocaleString(locale === "en" ? "en-US" : "vi-VN");
 }
 
 export function getStatusColor(status: string): string {
@@ -26,8 +32,8 @@ export function getStatusColor(status: string): string {
   return colors[status] || "bg-gray-500/15 text-gray-400 border-gray-500/30";
 }
 
-export function getStatusLabel(status: string): string {
-  const labels: Record<string, string> = {
+export function getStatusLabel(status: string, locale: Locale = "vi"): string {
+  const labelsVi: Record<string, string> = {
     SAVED: "Đã lưu",
     APPLIED: "Đã nộp",
     INTERVIEWING: "Phỏng vấn",
@@ -35,5 +41,14 @@ export function getStatusLabel(status: string): string {
     REJECTED: "Từ chối",
     INVITED: "Được mời",
   };
-  return labels[status] || status;
+  const labelsEn: Record<string, string> = {
+    SAVED: "Saved",
+    APPLIED: "Applied",
+    INTERVIEWING: "Interviewing",
+    OFFERED: "Offered",
+    REJECTED: "Rejected",
+    INVITED: "Invited",
+  };
+  const map = locale === "en" ? labelsEn : labelsVi;
+  return map[status] || status;
 }

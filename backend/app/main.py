@@ -14,7 +14,13 @@ from slowapi.errors import RateLimitExceeded
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config import ALLOWED_ORIGINS, UPLOAD_DIR, SENTRY_DSN, TELEGRAM_BOT_TOKEN
+from app.core.config import (
+    ALLOWED_ORIGINS,
+    SENTRY_DSN,
+    TELEGRAM_BOT_TOKEN,
+    TELEGRAM_USE_POLLING,
+    UPLOAD_DIR,
+)
 from app.core.limiter import limiter
 from app.database import engine, Base, get_db
 from app.routers import auth, jobs, analytics, attachments, payment, mock_interview
@@ -22,7 +28,10 @@ from app.routers import ai as ai_router
 from app.routers import notifications, recruiter, telegram_bot
 from app.routers import admin, calendar, chat
 from app.core.redis_client import close_redis_client, get_redis_client
-from app.services.telegram_service import run_interview_reminder_scheduler
+from app.services.telegram_service import (
+    run_interview_reminder_scheduler,
+    run_telegram_bot_poller,
+)
 
 # ── Sentry Initialisation ─────────────────────────────────────────────────────
 if SENTRY_DSN:
@@ -50,13 +59,22 @@ async def lifespan(app: FastAPI):
         pass
     stop_event = asyncio.Event()
     scheduler_task = None
+    poller_task = None
     if TELEGRAM_BOT_TOKEN:
         scheduler_task = asyncio.create_task(run_interview_reminder_scheduler(stop_event))
+        if TELEGRAM_USE_POLLING:
+            poller_task = asyncio.create_task(run_telegram_bot_poller(stop_event))
     try:
         yield
     finally:
+        stop_event.set()
+        if poller_task:
+            poller_task.cancel()
+            try:
+                await poller_task
+            except asyncio.CancelledError:
+                pass
         if scheduler_task:
-            stop_event.set()
             await scheduler_task
         await close_redis_client()
 
@@ -112,7 +130,7 @@ Instrumentator(
     should_ignore_untemplated=True,
     should_respect_env_var=True,
     env_var_name="ENABLE_METRICS",
-    excluded_handlers=["/metrics", "/"],
+    excluded_handlers=["^/metrics$", "^/$"],
 ).instrument(app).expose(app, endpoint="/metrics", include_in_schema=False)
 
 

@@ -4,6 +4,7 @@ import { useRef, useState, useCallback } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import apiClient from "@/lib/api-client";
 import type { AttachmentOut } from "@/lib/types";
+import { useLanguage } from "@/context/language-context";
 import {
   Upload,
   File,
@@ -50,11 +51,11 @@ function FileIcon({ fileType }: { fileType: string }) {
 
 export function AttachmentPanel({ jobId }: AttachmentPanelProps) {
   const queryClient = useQueryClient();
+  const { pick } = useLanguage();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
 
-  /* ── Fetch attachments ─────────────────────────────────────────── */
   const { data: attachments = [], isLoading } = useQuery<AttachmentOut[]>({
     queryKey: ["attachments", jobId],
     queryFn: async () => {
@@ -66,7 +67,6 @@ export function AttachmentPanel({ jobId }: AttachmentPanelProps) {
     enabled: !!jobId,
   });
 
-  /* ── Upload mutation ───────────────────────────────────────────── */
   const uploadMutation = useMutation({
     mutationFn: async (file: File) => {
       const formData = new FormData();
@@ -84,12 +84,12 @@ export function AttachmentPanel({ jobId }: AttachmentPanelProps) {
     },
     onError: (err: { response?: { data?: { detail?: string } } }) => {
       setUploadError(
-        err.response?.data?.detail || "Upload thất bại, vui lòng thử lại."
+        err.response?.data?.detail ||
+          pick("Tải lên thất bại, vui lòng thử lại.", "Upload failed, please try again.")
       );
     },
   });
 
-  /* ── Delete mutation ───────────────────────────────────────────── */
   const deleteMutation = useMutation({
     mutationFn: async (attachmentId: string) => {
       await apiClient.delete(
@@ -101,25 +101,27 @@ export function AttachmentPanel({ jobId }: AttachmentPanelProps) {
     },
   });
 
-  /* ── File validation & upload trigger ─────────────────────────── */
   const handleFile = useCallback(
     (file: File) => {
       setUploadError(null);
       const ext = "." + file.name.split(".").pop()?.toLowerCase();
       if (!ALLOWED_TYPES.includes(ext)) {
-        setUploadError(`Chỉ hỗ trợ: ${ALLOWED_TYPES.join(", ")}`);
+        setUploadError(
+          pick(`Chỉ hỗ trợ: ${ALLOWED_TYPES.join(", ")}`, `Supported formats: ${ALLOWED_TYPES.join(", ")}`)
+        );
         return;
       }
       if (file.size > MAX_SIZE_MB * 1024 * 1024) {
-        setUploadError(`File không được vượt quá ${MAX_SIZE_MB} MB.`);
+        setUploadError(
+          pick(`Tệp không được vượt quá ${MAX_SIZE_MB} MB.`, `File must not exceed ${MAX_SIZE_MB} MB.`)
+        );
         return;
       }
       uploadMutation.mutate(file);
     },
-    [uploadMutation]
+    [uploadMutation, pick]
   );
 
-  /* ── Drag & drop handlers ──────────────────────────────────────── */
   const onDragOver = (e: React.DragEvent) => {
     e.preventDefault();
     setIsDragging(true);
@@ -142,14 +144,14 @@ export function AttachmentPanel({ jobId }: AttachmentPanelProps) {
       <div className="flex items-center gap-2">
         <Paperclip className="w-4 h-4 text-[var(--color-text-muted)]" />
         <span className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wide">
-          File đính kèm
+          {pick("Tệp đính kèm", "Attachments")}
         </span>
         <span className="ml-auto text-[11px] text-[var(--color-text-muted)]">
-          {attachments.length} file
+          {attachments.length} {pick("tệp", "files")}
         </span>
       </div>
 
-      {/* ── Dropzone ───────────────────────────────────────────────── */}
+      {/* Dropzone */}
       <div
         onDragOver={onDragOver}
         onDragLeave={onDragLeave}
@@ -176,24 +178,25 @@ export function AttachmentPanel({ jobId }: AttachmentPanelProps) {
           <div className="flex flex-col items-center gap-2 py-1">
             <Loader2 className="w-6 h-6 text-indigo-700 animate-spin" />
             <p className="text-xs text-[var(--color-text-muted)]">
-              Đang tải lên...
+              {pick("Đang tải lên...", "Uploading...")}
             </p>
           </div>
         ) : (
           <div className="flex flex-col items-center gap-1.5 py-1">
             <Upload className="w-6 h-6 text-[var(--color-text-muted)]" />
             <p className="text-xs text-[var(--color-text-secondary)]">
-              <span className="text-indigo-700 font-medium">Chọn file</span>{" "}
-              hoặc kéo thả vào đây
+              <span className="text-indigo-700 font-medium">
+                {pick("Chọn tệp", "Choose file")}
+              </span>{" "}
+              {pick("hoặc kéo thả vào đây", "or drag and drop here")}
             </p>
             <p className="text-[10px] text-[var(--color-text-muted)]">
-              PDF, DOC, DOCX · Tối đa {MAX_SIZE_MB} MB
+              PDF, DOC, DOCX · {pick(`Tối đa ${MAX_SIZE_MB} MB`, `Max ${MAX_SIZE_MB} MB`)}
             </p>
           </div>
         )}
       </div>
 
-      {/* ── Error ────────────────────────────────────────────────────── */}
       {uploadError && (
         <div className="flex items-center gap-2 p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/20">
           <AlertCircle className="w-3.5 h-3.5 text-rose-700 shrink-0" />
@@ -201,12 +204,11 @@ export function AttachmentPanel({ jobId }: AttachmentPanelProps) {
         </div>
       )}
 
-      {/* ── File list ───────────────────────────────────────────────── */}
       {isLoading ? (
         <div className="flex items-center gap-2 py-2">
           <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--color-text-muted)]" />
           <span className="text-xs text-[var(--color-text-muted)]">
-            Đang tải danh sách...
+            {pick("Đang tải danh sách...", "Loading attachments...")}
           </span>
         </div>
       ) : attachments.length > 0 ? (
@@ -226,7 +228,6 @@ export function AttachmentPanel({ jobId }: AttachmentPanelProps) {
                 </p>
               </div>
 
-              {/* Actions */}
               <div className="flex items-center gap-1 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
                 <a
                   href={getFileUrl(att.file_url)}
@@ -234,8 +235,8 @@ export function AttachmentPanel({ jobId }: AttachmentPanelProps) {
                   rel="noopener noreferrer"
                   download={att.filename}
                   className="p-1.5 rounded-md text-[var(--color-text-muted)] hover:text-indigo-700 hover:bg-indigo-500/10 transition-colors"
-                  title="Tải xuống"
-                  aria-label={`Tải xuống ${att.filename}`}
+                  title={pick("Tải xuống", "Download")}
+                  aria-label={pick(`Tải xuống ${att.filename}`, `Download ${att.filename}`)}
                 >
                   <Download className="w-3.5 h-3.5" />
                 </a>
@@ -243,8 +244,8 @@ export function AttachmentPanel({ jobId }: AttachmentPanelProps) {
                   onClick={() => deleteMutation.mutate(att.id)}
                   disabled={deleteMutation.isPending}
                   className="p-1.5 rounded-md text-[var(--color-text-muted)] hover:text-rose-700 hover:bg-rose-500/10 transition-colors"
-                  title="Xóa file"
-                  aria-label={`Xóa ${att.filename}`}
+                  title={pick("Xóa tệp", "Delete file")}
+                  aria-label={pick(`Xóa ${att.filename}`, `Delete ${att.filename}`)}
                 >
                   {deleteMutation.isPending ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />

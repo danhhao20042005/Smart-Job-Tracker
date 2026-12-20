@@ -83,3 +83,7 @@ TELEGRAM_BOT_TOKEN: str = os.getenv("TELEGRAM_BOT_TOKEN", "")
 TELEGRAM_BOT_USERNAME: str = os.getenv("TELEGRAM_BOT_USERNAME", "")
 TELEGRAM_WEBHOOK_SECRET: str = os.getenv("TELEGRAM_WEBHOOK_SECRET", "")
 TELEGRAM_REMINDER_POLL_SECONDS: int = int(os.getenv("TELEGRAM_REMINDER_POLL_SECONDS", "300"))
+TELEGRAM_USE_POLLING: bool = os.getenv(
+    "TELEGRAM_USE_POLLING",
+    "true" if os.getenv("ENVIRONMENT", "development").lower() != "production" else "false",
+).lower() in ("1", "true", "yes")

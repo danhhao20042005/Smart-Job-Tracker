@@ -104,6 +104,7 @@ async def test_telegram_webhook_links_account_and_upcoming_command(client, monke
     current = await client.get("/api/v1/auth/me", headers=headers)
     redis.values[f"telegram:link:{code}"] = current.json()["id"]
     monkeypatch.setattr(notifications, "get_redis_client", lambda: redis)
+    monkeypatch.setattr(notifications, "TELEGRAM_WEBHOOK_SECRET", "")
     sent = []
 
     async def fake_send(chat_id, text):

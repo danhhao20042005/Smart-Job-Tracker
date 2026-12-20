@@ -59,25 +59,48 @@ async function init() {
   });
 }
 
+function applyExtractedData(response, fallbackUrl) {
+  jobTitleInput.value = (response && response.title) || "";
+  jobCompanyInput.value = (response && response.company) || "";
+  jobLocationInput.value = (response && response.location) || "";
+  jobSalaryInput.value = (response && response.salary) || "";
+  jobUrlInput.value = (response && response.url) || fallbackUrl || "";
+  jobNotesInput.value = (response && response.notes) || "";
+}
+
 // ── Extract from Active Tab ───────────────────────────────────────────────────
 function extractFromActiveTab() {
   chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
     if (!tabs || !tabs[0] || !tabs[0].id) return;
+    const activeTab = tabs[0];
+    const tabUrl = activeTab.url || "";
 
-    chrome.tabs.sendMessage(tabs[0].id, { action: "EXTRACT_JOB_DETAILS" }, (response) => {
-      if (chrome.runtime.lastError) {
-        // Content script might not be injected or restricted tab (e.g. chrome://)
-        jobUrlInput.value = tabs[0].url || "";
+    chrome.tabs.sendMessage(activeTab.id, { action: "EXTRACT_JOB_DETAILS" }, (response) => {
+      if (!chrome.runtime.lastError && response) {
+        applyExtractedData(response, tabUrl);
         return;
       }
 
-      if (response) {
-        if (response.title) jobTitleInput.value = response.title;
-        if (response.company) jobCompanyInput.value = response.company;
-        if (response.location) jobLocationInput.value = response.location;
-        if (response.salary) jobSalaryInput.value = response.salary;
-        if (response.url) jobUrlInput.value = response.url;
-        if (response.notes) jobNotesInput.value = response.notes;
+      // Auto-inject content.js if the tab was opened before the extension was loaded/reloaded
+      if (/^https?:\/\//i.test(tabUrl) && chrome.scripting) {
+        chrome.scripting.executeScript(
+          { target: { tabId: activeTab.id }, files: ["content.js"] },
+          () => {
+            if (chrome.runtime.lastError) {
+              jobUrlInput.value = tabUrl;
+              return;
+            }
+            chrome.tabs.sendMessage(activeTab.id, { action: "EXTRACT_JOB_DETAILS" }, (retryResponse) => {
+              if (!chrome.runtime.lastError && retryResponse) {
+                applyExtractedData(retryResponse, tabUrl);
+              } else {
+                jobUrlInput.value = tabUrl;
+              }
+            });
+          }
+        );
+      } else {
+        jobUrlInput.value = tabUrl;
       }
     });
   });
