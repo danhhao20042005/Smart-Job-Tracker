@@ -9,9 +9,10 @@ Endpoints:
 import logging
 import uuid
 from pathlib import Path
-from typing import List
+from typing import List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Body, Depends, HTTPException, Request, status
+from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 
@@ -62,13 +63,24 @@ async def _get_job_and_cv_text(
             detail="Không tìm thấy hồ sơ công việc.",
         )
 
-    # Fetch attachments (latest first)
+    # Fetch attachments on this job (latest first)
     att_result = await db.execute(
         select(Attachment)
         .where(Attachment.job_id == job_id)
         .order_by(Attachment.created_at.desc())
     )
     attachments: List[Attachment] = list(att_result.scalars().all())
+
+    # Fall back to the user's latest uploaded CV across their other jobs so they don't have to re-upload
+    if not attachments:
+        fallback_att = await db.execute(
+            select(Attachment)
+            .join(JobApplication, Attachment.job_id == JobApplication.id)
+            .where(JobApplication.user_id == current_user.id)
+            .order_by(Attachment.created_at.desc())
+            .limit(5)
+        )
+        attachments = list(fallback_att.scalars().all())
 
     if not attachments:
         raise HTTPException(
@@ -182,6 +194,10 @@ async def get_cover_letter(
     return AICoverLetterResponse(cover_letter=letter)
 
 
+class TailorResumeRequest(BaseModel):
+    job_description: Optional[str] = None
+
+
 @router.post(
     "/jobs/{job_id}/tailor-resume",
     response_model=GeneratedResumeOut,
@@ -192,18 +208,42 @@ async def get_cover_letter(
 async def create_tailored_resume(
     request: Request,
     job_id: int,
+    body: Optional[TailorResumeRequest] = Body(default=None),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_ai_quota),
 ):
     job, cv_text = await _get_job_and_cv_text(job_id, current_user, db)
-    job_description = (job.notes or "").strip()
+
+    override_jd = (body.job_description or "").strip() if body else ""
+    if override_jd and isinstance(job, JobApplication):
+        job.notes = override_jd
+
+    job_description = override_jd or (getattr(job, "notes", None) or "").strip()
     if len(job_description) < 10:
-        raise HTTPException(status_code=422, detail="Add the job description to this job before tailoring a resume.")
+        parts = [
+            f"Position: {getattr(job, 'position_title', '')}".strip(),
+            f"Company: {getattr(job, 'company_name', '')}".strip(),
+            f"Location: {getattr(job, 'location', '')}".strip() if getattr(job, "location", None) else "",
+            f"Salary: {getattr(job, 'salary_range', '')}".strip() if getattr(job, "salary_range", None) else "",
+            job_description,
+        ]
+        job_description = "\n".join(p for p in parts if p and not p.endswith(":"))
+
     content = await tailor_resume(cv_text, job_description)
+    validated = TailoredResumeContent.model_validate(content).model_dump()
+    personal = validated.get("personal_info") or {}
+    if not personal.get("name") and current_user.full_name:
+        personal["name"] = current_user.full_name
+    if not personal.get("email") and current_user.email:
+        personal["email"] = current_user.email
+    if not personal.get("phone") and current_user.phone_number:
+        personal["phone"] = current_user.phone_number
+    validated["personal_info"] = personal
+
     resume = GeneratedResume(
         user_id=current_user.id,
         job_id=job.id,
-        tailored_content_json=TailoredResumeContent.model_validate(content).model_dump(),
+        tailored_content_json=validated,
         template_name="modern-ats",
     )
     db.add(resume)

@@ -34,6 +34,7 @@ export default function ResumeBuilderPage() {
   const { user } = useAuth();
   const { pick } = useLanguage();
   const [job, setJob] = useState<JobOut | null>(null);
+  const [jdText, setJdText] = useState("");
   const [resume, setResume] = useState<GeneratedResume | null>(null);
   const [content, setContent] = useState<TailoredResumeContent>(emptyContent);
   const [loading, setLoading] = useState(true);
@@ -51,6 +52,7 @@ export default function ResumeBuilderPage() {
     ]).then(([jobResult, resumeResult]) => {
       if (!active) return;
       setJob(jobResult.data);
+      setJdText(jobResult.data.notes || "");
       if (resumeResult?.data) {
         setResume(resumeResult.data);
         setContent(normalizeContent(resumeResult.data.tailored_content_json));
@@ -74,13 +76,14 @@ export default function ResumeBuilderPage() {
   const generate = async () => {
     setGenerating(true); setError(""); setNotice("");
     try {
-      const result = await apiClient.post<GeneratedResume>(`/api/v1/ai/jobs/${jobId}/tailor-resume`);
+      const payload = jdText.trim() ? { job_description: jdText.trim() } : {};
+      const result = await apiClient.post<GeneratedResume>(`/api/v1/ai/jobs/${jobId}/tailor-resume`, payload);
       setResume(result.data);
       setContent(normalizeContent(result.data.tailored_content_json));
       setNotice(
         pick(
-          "Đã tạo CV theo mô tả công việc. Bạn có thể chỉnh sửa trước khi xuất PDF.",
-          "Tailored resume generated. You can edit it before exporting to PDF."
+          "Đã tạo CV tối ưu theo JD. Bạn có thể chỉnh sửa trực tiếp rồi bấm Lưu hoặc Xuất PDF.",
+          "Tailored resume generated from the JD. You can edit it directly, then Save or Export PDF."
         )
       );
     } catch (err: unknown) {
@@ -137,7 +140,14 @@ export default function ResumeBuilderPage() {
             ← {pick("Đơn ứng tuyển", "Applications")}
           </Link>
           <h1 className="mt-2 text-2xl font-bold">{pick("Trình tạo CV chuẩn ATS", "ATS Resume Builder")}</h1>
-          <p className="text-sm text-[var(--color-text-secondary)]">{job.position_title} · {job.company_name}</p>
+          <div className="mt-1 flex flex-wrap items-center gap-2">
+            <p className="text-sm text-[var(--color-text-secondary)]">{job.position_title} · {job.company_name}</p>
+            {typeof content.match_score === "number" && (
+              <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 border border-emerald-500/30">
+                {pick("Độ phù hợp ATS:", "ATS Match:")} {content.match_score}/100
+              </span>
+            )}
+          </div>
         </div>
         <div className="flex flex-wrap gap-2">
           <button onClick={generate} disabled={generating} className="btn btn-primary">
@@ -147,21 +157,33 @@ export default function ResumeBuilderPage() {
           <button onClick={save} disabled={!resume || saving} className="btn btn-ghost">
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} {pick("Lưu", "Save")}
           </button>
-          <button onClick={() => window.print()} disabled={!resume} className="btn btn-ghost">
+          <button onClick={() => window.print()} disabled={!resume && !content.summary} className="btn btn-ghost">
             <Download className="h-4 w-4" /> {pick("Xuất PDF", "Export PDF")}
           </button>
         </div>
       </div>
       {error && <div className="no-print rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-700">{error}</div>}
       {notice && <div className="no-print rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-700">{notice}</div>}
-      {!resume && (
-        <div className="no-print rounded-xl border border-indigo-500/20 bg-indigo-500/5 p-4 text-sm text-[var(--color-text-secondary)]">
-          {pick(
-            'Tải CV vào phần tệp đính kèm của đơn này và thêm nội dung JD vào ghi chú, sau đó chọn “Tạo CV theo JD”.',
-            'Upload a CV to this job’s attachments and add the JD to notes, then click “Tailor CV to JD”.'
+      <div className="no-print card space-y-2">
+        <label className="block text-xs font-semibold text-[var(--color-text-secondary)]">
+          {pick("Mô tả công việc (JD) dùng để tối ưu CV", "Job Description (JD) used to tailor your CV")}
+        </label>
+        <textarea
+          className="input min-h-24 w-full text-sm"
+          value={jdText}
+          onChange={(e) => setJdText(e.target.value)}
+          placeholder={pick(
+            "Dán mô tả công việc (JD) vào đây để AI ưu tiên đúng kỹ năng và kinh nghiệm phù hợp nhất...",
+            "Paste the Job Description (JD) here so AI prioritizes the most relevant skills and experience..."
           )}
-        </div>
-      )}
+        />
+        <p className="text-xs text-[var(--color-text-muted)]">
+          {pick(
+            "Hệ thống sẽ dùng CV đính kèm của đơn này (hoặc tự động lấy CV mới nhất bạn đã tải lên) kết hợp với JD ở trên.",
+            "Uses the CV attached to this job (or automatically falls back to your most recently uploaded CV) together with the JD above."
+          )}
+        </p>
+      </div>
 
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(320px,0.9fr)_minmax(520px,1.1fr)]">
         <section className="no-print card space-y-5">
